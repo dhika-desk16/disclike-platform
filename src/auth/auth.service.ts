@@ -1,26 +1,89 @@
-import { Injectable } from '@nestjs/common';
-import { CreateAuthDto } from './dto/create-auth.dto.js';
-import { UpdateAuthDto } from './dto/update-auth.dto.js';
+
+import {
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
+
+import { DatabaseService } from '../database/database.service.js';
+import { RegisterDto } from './dto/register.dto.js';
+import { PasswordService } from './services/password.service.js';
+
+type PostgresQueryError = Error & {
+  sqlState?: string;
+  constraint?: string;
+  table?: string;
+};
 
 @Injectable()
 export class AuthService {
-  create(createAuthDto: CreateAuthDto) {
-    return 'This action adds a new auth';
-  }
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly passwordService: PasswordService,
+  ) {}
+  async register(dto: RegisterDto) {
+    const email = dto.email.trim().toLowerCase();
+    const username = dto.username.trim();
+    const displayName = dto.displayName.trim();
 
-  findAll() {
-    return `This action returns all auth`;
-  }
+    if (!displayName) {
+      throw new ConflictException('Display name cannot be empty');
+    }
+    
+    const existingEmail = await this.database.client.orm.public.User
+      .where({ email })
+      .first();
 
-  findOne(id: number) {
-    return `This action returns a #${id} auth`;
-  }
+    if (existingEmail) {
+      throw new ConflictException('Email is already registered');
+    }
 
-  update(id: number, updateAuthDto: UpdateAuthDto) {
-    return `This action updates a #${id} auth`;
-  }
+    
+    const existingUsername = await this.database.client.orm.public.User
+      .where({ username })
+      .first();
 
-  remove(id: number) {
-    return `This action removes a #${id} auth`;
+    if (existingUsername) {
+      throw new ConflictException('Username is already taken');
+    }
+    
+    const passwordHash = await this.passwordService.hash(dto.password);
+
+    try {
+      
+      const user = await this.database.client.orm.public.User.create({
+        email,
+        username,
+        displayName,
+        passwordHash,
+      });
+      
+      return {
+        id: user.id,
+        email: user.email,
+        username: user.username,
+        displayName: user.displayName,
+        avatarUrl: user.avatarUrl,
+        bio: user.bio,
+        emailVerifiedAt: user.emailVerifiedAt,
+        createdAt: user.createdAt,
+      };
+    } catch (error: unknown) {
+      
+      if (error instanceof Error) {
+        const databaseError = error as PostgresQueryError;
+
+        if (databaseError.sqlState === '23505') {
+          if (databaseError.constraint?.includes('email')) {
+            throw new ConflictException('Email is already registered');
+          }
+
+          if (databaseError.constraint?.includes('username')) {
+            throw new ConflictException('Username is already taken');
+          }
+        }
+      }
+
+      throw error;
+    }
   }
 }

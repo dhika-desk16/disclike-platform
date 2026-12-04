@@ -4,7 +4,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 
-import { DatabaseService } from '../../database/database.service.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
 import { TokenService } from '../services/token.service.js';
 import type { AuthenticatedUser } from '../interfaces/authenticated-request.interface.js';
 
@@ -12,7 +12,7 @@ import type { AuthenticatedUser } from '../interfaces/authenticated-request.inte
 export class JwtStrategy {
   constructor(
     private readonly tokenService: TokenService,
-    private readonly database: DatabaseService,
+    private readonly prisma: PrismaService,
   ) { }
 
   async validateAccessToken(token: string): Promise<AuthenticatedUser> {
@@ -36,11 +36,11 @@ export class JwtStrategy {
 
 
     const [user, session] = await Promise.all([
-      this.database.client.orm.public.User
+      this.prisma.db.orm.public.User
         .where({ id: payload.sub })
         .first(),
 
-      this.database.client.orm.public.RefreshSession
+      this.prisma.db.orm.public.RefreshSession
         .where({
           id: payload.sid,
           userId: payload.sub,

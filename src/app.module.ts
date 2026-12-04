@@ -11,6 +11,7 @@ import { EmailModule } from './email/email.module.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { AuthorizationModule } from './authorization/authorization.module.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 
 @Module({
   imports: [
@@ -18,7 +19,8 @@ import { AuthorizationModule } from './authorization/authorization.module.js';
       isGlobal: true,
       envFilePath: '.env',
     }),
-    DatabaseModule,
+    PrismaModule,
+    // DatabaseModule,
     AuthModule,
     EmailModule,
     AuthorizationModule,

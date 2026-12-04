@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 
-import { DatabaseService } from '../database/database.service.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { PasswordService } from './services/password.service.js';
 import { EmailVerificationService } from './services/email-verification.service.js';
@@ -20,7 +20,7 @@ type PostgresQueryError = Error & {
 @Injectable()
 export class AuthService {
   constructor(
-    private readonly database: DatabaseService,
+    private readonly prisma: PrismaService,
     private readonly passwordService: PasswordService,
     private readonly emailVerificationService: EmailVerificationService,
     private readonly tokenService: TokenService,
@@ -35,7 +35,7 @@ export class AuthService {
       throw new ConflictException('Display name cannot be empty');
     }
 
-    const existingEmail = await this.database.client.orm.public.User
+    const existingEmail = await this.prisma.db.orm.public.User
       .where({ email })
       .first();
 
@@ -44,7 +44,7 @@ export class AuthService {
     }
 
 
-    const existingUsername = await this.database.client.orm.public.User
+    const existingUsername = await this.prisma.db.orm.public.User
       .where({ username })
       .first();
 
@@ -56,7 +56,7 @@ export class AuthService {
 
     try {
 
-      const user = await this.database.client.orm.public.User.create({
+      const user = await this.prisma.db.orm.public.User.create({
         email,
         username,
         displayName,
@@ -111,7 +111,7 @@ export class AuthService {
   ) {
     const email = dto.email.trim().toLowerCase();
 
-    const user = await this.database.client.orm.public.User
+    const user = await this.prisma.db.orm.public.User
       .where({ email })
       .first();
 
@@ -152,7 +152,7 @@ export class AuthService {
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
 
-    const session = await this.database.client.orm.public.RefreshSession.create({
+    const session = await this.prisma.db.orm.public.RefreshSession.create({
       familyId,
       userId: user.id,
       tokenHash,
@@ -202,7 +202,7 @@ export class AuthService {
     const nextTokenHash =
       this.tokenService.hashRefreshToken(nextRefreshToken);
 
-    const result = await this.database.client.transaction(async (tx) => {
+    const result = await this.prisma.db.transaction(async (tx) => {
 
       const session = await tx.orm.public.RefreshSession
         .where({ tokenHash })
@@ -319,7 +319,7 @@ export class AuthService {
 
       const now = new Date();
 
-      await this.database.client.orm.public.RefreshSession
+      await this.prisma.db.orm.public.RefreshSession
         .where({
           tokenHash,
           revokedAt: null,

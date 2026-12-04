@@ -8,7 +8,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { createHash, randomBytes } from 'node:crypto';
 
-import { DatabaseService } from '../../database/database.service.js';
+import { PrismaService } from '../../prisma/prisma.service.js';
 import { EmailService } from '../../email/email.service.js';
 
 
@@ -27,7 +27,7 @@ export class EmailVerificationService {
     private readonly logger = new Logger(EmailVerificationService.name);
 
     constructor(
-        private readonly database: DatabaseService,
+        private readonly prisma: PrismaService,
         private readonly emailService: EmailService,
         private readonly configService: ConfigService,
     ) {
@@ -52,7 +52,7 @@ export class EmailVerificationService {
         );
 
 
-        const shouldSend = await this.database.client.transaction(async (tx) => {
+        const shouldSend = await this.prisma.db.transaction(async (tx) => {
             const user = await tx.orm.public.User
                 .where({ id: recipient.id })
                 .forNoKeyUpdate()
@@ -165,7 +165,7 @@ export class EmailVerificationService {
 
         const now = new Date();
 
-        await this.database.client.transaction(async (tx) => {
+        await this.prisma.db.transaction(async (tx) => {
 
             const token = await tx.orm.public.EmailVerificationToken
                 .where({
@@ -215,7 +215,7 @@ export class EmailVerificationService {
 
 
     async resendVerificationEmail(email: string): Promise<void> {
-        const user = await this.database.client.orm.public.User
+        const user = await this.prisma.db.orm.public.User
             .where({ email })
             .first();
 

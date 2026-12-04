@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'e737d487a550c0d1f5df0c3bc39dbd7675b0f6c0368cec5f3e476efb6b3cee28'>;
+  StorageHashBase<'e6b8a6acacc62d391a1223f0eb513af01c9ffbe07eec6eaf17676f78cf0a9c2d'>;
 export type ExecutionHash =
   ExecutionHashBase<'4c45d2255ccbeaffc76bdc8e1a65a4ca3b6e8f7dabb5cecf35f1cc6df01ee4dd'>;
 export type ProfileHash =
@@ -701,6 +701,7 @@ export namespace Models {
     createdAt: FieldOutputTypes['public']['RefreshSession']['createdAt'];
     deviceId: FieldOutputTypes['public']['RefreshSession']['deviceId'];
     expiresAt: FieldOutputTypes['public']['RefreshSession']['expiresAt'];
+    familyId: FieldOutputTypes['public']['RefreshSession']['familyId'];
     id: FieldOutputTypes['public']['RefreshSession']['id'];
     ipAddress: FieldOutputTypes['public']['RefreshSession']['ipAddress'];
     lastUsedAt: FieldOutputTypes['public']['RefreshSession']['lastUsedAt'];
@@ -2644,6 +2645,12 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
                 };
+                readonly familyId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -2692,6 +2699,12 @@ type ContractBase = Omit<
               primaryKey: { readonly columns: readonly ['id'] };
               uniques: readonly [{ readonly columns: readonly ['tokenHash'] }];
               indexes: readonly [
+                {
+                  readonly name: 'refresh_sessions_familyId_idx_3d03045e';
+                  readonly prefix: 'refresh_sessions_familyId_idx';
+                  readonly columns: readonly ['familyId'];
+                  readonly unique: false;
+                },
                 {
                   readonly name: 'refresh_sessions_userId_expiresAt_idx_9721b56d';
                   readonly prefix: 'refresh_sessions_userId_expiresAt_idx';
@@ -5073,6 +5086,10 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
+              readonly familyId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
               readonly id: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -5128,6 +5145,7 @@ type ContractBase = Omit<
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly deviceId: { readonly column: 'deviceId' };
                 readonly expiresAt: { readonly column: 'expiresAt' };
+                readonly familyId: { readonly column: 'familyId' };
                 readonly id: { readonly column: 'id' };
                 readonly ipAddress: { readonly column: 'ipAddress' };
                 readonly lastUsedAt: { readonly column: 'lastUsedAt' };

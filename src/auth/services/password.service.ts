@@ -15,4 +15,8 @@ export class PasswordService {
   async verify(hash: string, password: string): Promise<boolean> {
     return argon2.verify(hash, password);
   }
+
+  async compare(password: string, hash: string): Promise<boolean> {
+    return this.verify(hash, password);
+  }
 }

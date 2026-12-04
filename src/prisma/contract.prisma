@@ -149,20 +149,22 @@ model AuthIdentity {
 }
 
 model RefreshSession {
-  id               Uuid      @id @onCreate(uuid())
-  userId           Uuid
-  tokenHash        String    @unique
-  deviceId         String?
-  userAgent        String?
-  ipAddress        String?
-  expiresAt        DateTime
-  revokedAt        DateTime?
-  lastUsedAt       DateTime?
-  createdAt        temporal.CreatedAt
+  id         Uuid      @id @onCreate(uuid())
+  familyId   Uuid
+  userId     Uuid
+  tokenHash  String    @unique
+  deviceId   String?
+  userAgent  String?
+  ipAddress  String?
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  createdAt  temporal.CreatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
+  @@index([familyId])
   @@map("refresh_sessions")
 }
 

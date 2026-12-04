@@ -2836,6 +2836,13 @@
                   }
                 }
               },
+              "familyId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
               "id": {
                 "nullable": false,
                 "type": {
@@ -2920,6 +2927,9 @@
                 },
                 "expiresAt": {
                   "column": "expiresAt"
+                },
+                "familyId": {
+                  "column": "familyId"
                 },
                 "id": {
                   "column": "id"
@@ -6445,6 +6455,11 @@
                     "precision": 3
                   }
                 },
+                "familyId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
                 "id": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -6510,6 +6525,14 @@
                 }
               ],
               "indexes": [
+                {
+                  "columns": [
+                    "familyId"
+                  ],
+                  "name": "refresh_sessions_familyId_idx_3d03045e",
+                  "prefix": "refresh_sessions_familyId_idx",
+                  "unique": false
+                },
                 {
                   "columns": [
                     "userId",
@@ -7386,7 +7409,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e737d487a550c0d1f5df0c3bc39dbd7675b0f6c0368cec5f3e476efb6b3cee28"
+    "storageHash": "e6b8a6acacc62d391a1223f0eb513af01c9ffbe07eec6eaf17676f78cf0a9c2d"
   },
   "execution": {
     "executionHash": "4c45d2255ccbeaffc76bdc8e1a65a4ca3b6e8f7dabb5cecf35f1cc6df01ee4dd",

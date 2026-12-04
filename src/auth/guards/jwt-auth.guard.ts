@@ -13,7 +13,7 @@ import type { AuthenticatedRequest } from '../interfaces/authenticated-request.i
 export class JwtAuthGuard implements CanActivate {
   constructor(
     private readonly jwtStrategy: JwtStrategy,
-  ) {}
+  ) { }
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context
@@ -22,7 +22,7 @@ export class JwtAuthGuard implements CanActivate {
 
     const authorization = request.headers.authorization;
 
-    // Require a Bearer access token.
+
     if (!authorization) {
       throw new UnauthorizedException('Access token is required');
     }
@@ -33,7 +33,7 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Invalid authorization header');
     }
 
-    // Validate the token and attach authenticated user to request.
+
     request.user = await this.jwtStrategy.validateAccessToken(match[1]);
 
     return true;

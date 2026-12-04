@@ -13,10 +13,10 @@ export class JwtStrategy {
   constructor(
     private readonly tokenService: TokenService,
     private readonly database: DatabaseService,
-  ) {}
+  ) { }
 
   async validateAccessToken(token: string): Promise<AuthenticatedUser> {
-    // Verify JWT signature, algorithm, and expiration.
+
     let payload;
 
     try {
@@ -25,7 +25,7 @@ export class JwtStrategy {
       throw new UnauthorizedException('Invalid or expired access token');
     }
 
-    // Validate required JWT claims.
+
     if (
       !payload ||
       typeof payload.sub !== 'string' ||
@@ -34,7 +34,7 @@ export class JwtStrategy {
       throw new UnauthorizedException('Invalid access token payload');
     }
 
-    // Load user and refresh session concurrently.
+
     const [user, session] = await Promise.all([
       this.database.client.orm.public.User
         .where({ id: payload.sub })
@@ -48,17 +48,17 @@ export class JwtStrategy {
         .first(),
     ]);
 
-    // Reject deleted or unknown users.
+
     if (!user) {
       throw new UnauthorizedException('User is not available');
     }
 
-    // Reject disabled accounts.
+
     if (user.disabledAt) {
       throw new UnauthorizedException('Account is disabled');
     }
 
-    // Reject missing, revoked, or expired sessions.
+
     if (
       !session ||
       session.revokedAt ||
@@ -67,7 +67,7 @@ export class JwtStrategy {
       throw new UnauthorizedException('Session is no longer active');
     }
 
-    // Return only safe user information.
+
     return {
       id: user.id,
       email: user.email,

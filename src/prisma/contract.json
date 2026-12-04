@@ -12,6 +12,10 @@
       "model": "ChannelCategory",
       "namespace": "public"
     },
+    "channel_role_override_permissions": {
+      "model": "ChannelRoleOverridePermission",
+      "namespace": "public"
+    },
     "channel_role_overrides": {
       "model": "ChannelRoleOverride",
       "namespace": "public"
@@ -267,6 +271,19 @@
               {
                 "name": "System",
                 "value": "system"
+              }
+            ]
+          },
+          "PermissionEffect": {
+            "codecId": "pg/text@1",
+            "members": [
+              {
+                "name": "Allow",
+                "value": "allow"
+              },
+              {
+                "name": "Deny",
+                "value": "deny"
               }
             ]
           },
@@ -697,16 +714,6 @@
           },
           "ChannelRoleOverride": {
             "fields": {
-              "allowPermissions": {
-                "many": {
-                  "elementNullable": false
-                },
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                }
-              },
               "channelId": {
                 "nullable": false,
                 "type": {
@@ -722,16 +729,6 @@
                   "typeParams": {
                     "precision": 3
                   }
-                }
-              },
-              "denyPermissions": {
-                "many": {
-                  "elementNullable": false
-                },
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
                 }
               },
               "id": {
@@ -776,6 +773,21 @@
                   "namespace": "public"
                 }
               },
+              "permissions": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "overrideId"
+                  ]
+                },
+                "to": {
+                  "model": "ChannelRoleOverridePermission",
+                  "namespace": "public"
+                }
+              },
               "role": {
                 "cardinality": "N:1",
                 "nullable": false,
@@ -795,17 +807,11 @@
             },
             "storage": {
               "fields": {
-                "allowPermissions": {
-                  "column": "allowPermissions"
-                },
                 "channelId": {
                   "column": "channelId"
                 },
                 "createdAt": {
                   "column": "createdAt"
-                },
-                "denyPermissions": {
-                  "column": "denyPermissions"
                 },
                 "id": {
                   "column": "id"
@@ -819,6 +825,96 @@
               },
               "namespaceId": "public",
               "table": "channel_role_overrides"
+            }
+          },
+          "ChannelRoleOverridePermission": {
+            "fields": {
+              "effect": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/text@1",
+                  "kind": "scalar"
+                },
+                "valueSet": {
+                  "entityKind": "enum",
+                  "entityName": "PermissionEffect",
+                  "namespaceId": "public",
+                  "plane": "domain"
+                }
+              },
+              "id": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "overrideId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              },
+              "permissionId": {
+                "nullable": false,
+                "type": {
+                  "codecId": "pg/uuid@1",
+                  "kind": "scalar"
+                }
+              }
+            },
+            "relations": {
+              "override": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "overrideId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "ChannelRoleOverride",
+                  "namespace": "public"
+                }
+              },
+              "permission": {
+                "cardinality": "N:1",
+                "nullable": false,
+                "on": {
+                  "localFields": [
+                    "permissionId"
+                  ],
+                  "targetFields": [
+                    "id"
+                  ]
+                },
+                "to": {
+                  "model": "Permission",
+                  "namespace": "public"
+                }
+              }
+            },
+            "storage": {
+              "fields": {
+                "effect": {
+                  "column": "effect"
+                },
+                "id": {
+                  "column": "id"
+                },
+                "overrideId": {
+                  "column": "overrideId"
+                },
+                "permissionId": {
+                  "column": "permissionId"
+                }
+              },
+              "namespaceId": "public",
+              "table": "channel_role_override_permissions"
             }
           },
           "Community": {
@@ -2775,6 +2871,21 @@
               }
             },
             "relations": {
+              "channelOverrides": {
+                "cardinality": "1:N",
+                "on": {
+                  "localFields": [
+                    "id"
+                  ],
+                  "targetFields": [
+                    "permissionId"
+                  ]
+                },
+                "to": {
+                  "model": "ChannelRoleOverridePermission",
+                  "namespace": "public"
+                }
+              },
               "roles": {
                 "cardinality": "1:N",
                 "on": {
@@ -4294,32 +4405,118 @@
               },
               "uniques": []
             },
-            "channel_role_overrides": {
+            "channel_role_override_permissions": {
               "checks": [
                 {
-                  "expression": "array_position(\"allowPermissions\", NULL) IS NULL",
-                  "name": "channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e",
-                  "prefix": "channel_role_overrides_allowPermissions_elem_not_null"
-                },
-                {
-                  "expression": "array_position(\"denyPermissions\", NULL) IS NULL",
-                  "name": "channel_role_overrides_denyPermissions_elem_not_null_f21856ef",
-                  "prefix": "channel_role_overrides_denyPermissions_elem_not_null"
+                  "expression": "\"effect\" IN ('allow', 'deny')",
+                  "name": "channel_role_override_permissions_effect_check_42ce71e5",
+                  "prefix": "channel_role_override_permissions_effect_check"
                 }
               ],
               "columns": {
-                "allowPermissions": {
+                "effect": {
                   "codecId": "pg/text@1",
                   "dataType": "pg/text",
-                  "default": {
-                    "kind": "literal",
-                    "value": []
-                  },
-                  "many": {
-                    "elementNullable": false
-                  },
+                  "nullable": false,
+                  "valueSet": {
+                    "entityKind": "valueSet",
+                    "entityName": "PermissionEffect",
+                    "namespaceId": "public",
+                    "plane": "storage"
+                  }
+                },
+                "id": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
                   "nullable": false
                 },
+                "overrideId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                },
+                "permissionId": {
+                  "codecId": "pg/uuid@1",
+                  "dataType": "pg/uuid",
+                  "nullable": false
+                }
+              },
+              "foreignKeys": [
+                {
+                  "index": {
+                    "name": "channel_role_override_permissions_overrideId_idx_72cf4063"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "overrideId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "channel_role_override_permissions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "channel_role_overrides"
+                  }
+                },
+                {
+                  "index": {
+                    "name": "channel_role_override_permissions_permissionId_idx_f46fcdf5"
+                  },
+                  "onDelete": "cascade",
+                  "source": {
+                    "columns": [
+                      "permissionId"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "channel_role_override_permissions"
+                  },
+                  "target": {
+                    "columns": [
+                      "id"
+                    ],
+                    "namespaceId": "public",
+                    "tableName": "permissions"
+                  }
+                }
+              ],
+              "indexes": [
+                {
+                  "columns": [
+                    "overrideId"
+                  ],
+                  "name": "channel_role_override_permissions_overrideId_idx_72cf4063",
+                  "prefix": "channel_role_override_permissions_overrideId_idx",
+                  "unique": false
+                },
+                {
+                  "columns": [
+                    "permissionId"
+                  ],
+                  "name": "channel_role_override_permissions_permissionId_idx_f46fcdf5",
+                  "prefix": "channel_role_override_permissions_permissionId_idx",
+                  "unique": false
+                }
+              ],
+              "primaryKey": {
+                "columns": [
+                  "id"
+                ]
+              },
+              "uniques": [
+                {
+                  "columns": [
+                    "overrideId",
+                    "permissionId"
+                  ]
+                }
+              ]
+            },
+            "channel_role_overrides": {
+              "columns": {
                 "channelId": {
                   "codecId": "pg/uuid@1",
                   "dataType": "pg/uuid",
@@ -4332,18 +4529,6 @@
                   "typeParams": {
                     "precision": 3
                   }
-                },
-                "denyPermissions": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "default": {
-                    "kind": "literal",
-                    "value": []
-                  },
-                  "many": {
-                    "elementNullable": false
-                  },
-                  "nullable": false
                 },
                 "id": {
                   "codecId": "pg/uuid@1",
@@ -7396,6 +7581,13 @@
                 "system"
               ]
             },
+            "PermissionEffect": {
+              "kind": "valueSet",
+              "values": [
+                "allow",
+                "deny"
+              ]
+            },
             "VoiceSessionStatus": {
               "kind": "valueSet",
               "values": [
@@ -7409,10 +7601,10 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "e6b8a6acacc62d391a1223f0eb513af01c9ffbe07eec6eaf17676f78cf0a9c2d"
+    "storageHash": "00642cbd6081e22475910ff8ef4b17c2e4a3094b584e8ca21385f76b733fbca7"
   },
   "execution": {
-    "executionHash": "4c45d2255ccbeaffc76bdc8e1a65a4ca3b6e8f7dabb5cecf35f1cc6df01ee4dd",
+    "executionHash": "362bc483daf17185bb6cdb720321a299b35a4b6c211db77803f2b94ce0423803",
     "mutations": {
       "defaults": [
         {
@@ -7504,6 +7696,17 @@
           "ref": {
             "entry": "channel_categories",
             "field": "updatedAt",
+            "namespace": "public"
+          }
+        },
+        {
+          "onCreate": {
+            "id": "uuidv4",
+            "kind": "generator"
+          },
+          "ref": {
+            "entry": "channel_role_override_permissions",
+            "field": "id",
             "namespace": "public"
           }
         },

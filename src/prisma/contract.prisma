@@ -1,13 +1,8 @@
 // use prisma-8
 
-
 // SHARED TYPES
 
-
-
 // ENUMS
-
-
 enum AccountProvider {
   @@type("pg/text@1")
   Google = "google"
@@ -78,70 +73,71 @@ enum NotificationType {
   System = "system"
 }
 
+enum PermissionEffect {
+  @@type("pg/text@1")
+
+  Allow = "allow"
+  Deny = "deny"
+}
 
 // USER & AUTHENTICATION
-
 model User {
-  id              Uuid      @id @onCreate(uuid())
-  email           String    @unique
-  username        String    @unique
-  passwordHash    String?
-  displayName     String
-  avatarUrl       String?
-  bio             String?
-  emailVerifiedAt DateTime?
-  disabledAt      DateTime?
-  createdAt       temporal.CreatedAt
-  updatedAt       temporal.UpdatedAt
+  id                           Uuid                     @id @onCreate(uuid())
+  email                        String                   @unique
+  username                     String                   @unique
+  passwordHash                 String?
+  displayName                  String
+  avatarUrl                    String?
+  bio                          String?
+  emailVerifiedAt              DateTime?
+  disabledAt                   DateTime?
+  createdAt                    temporal.CreatedAt
+  updatedAt                    temporal.UpdatedAt
 
-  identities          AuthIdentity[]
-  refreshSessions     RefreshSession[]
-  verificationTokens  EmailVerificationToken[]
+  identities                   AuthIdentity[]
+  refreshSessions              RefreshSession[]
+  verificationTokens           EmailVerificationToken[]
 
-  settings UserSettings?
-  presence UserPresence?
+  settings                     UserSettings?
+  presence                     UserPresence?
 
-  ownedCommunities  Community[]       @relation("CommunityOwner")
-  memberships       CommunityMember[]
-  invitationsCreated Invitation[]     @relation("InvitationCreator")
+  ownedCommunities             Community[]              @relation("CommunityOwner")
+  memberships                  CommunityMember[]
+  invitationsCreated           Invitation[]             @relation("InvitationCreator")
 
-  sentFriendships     Friendship[] @relation("FriendshipRequester")
-  receivedFriendships Friendship[] @relation("FriendshipAddressee")
-  blocksInitiated     UserBlock[]  @relation("Blocker")
-  blocksReceived      UserBlock[]  @relation("Blocked")
+  sentFriendships              Friendship[]             @relation("FriendshipRequester")
+  receivedFriendships          Friendship[]             @relation("FriendshipAddressee")
+  blocksInitiated              UserBlock[]              @relation("Blocker")
+  blocksReceived               UserBlock[]              @relation("Blocked")
 
-  messages       Message[]
-  reactions      MessageReaction[]
-  directMessages DirectMessage[]
+  messages                     Message[]
+  reactions                    MessageReaction[]
+  directMessages               DirectMessage[]
 
-  voiceSessions VoiceSession[]
+  voiceSessions                VoiceSession[]
 
-  notificationsReceived Notification[] @relation("NotificationRecipient")
-  notificationsSent     Notification[] @relation("NotificationActor")
+  notificationsReceived        Notification[]           @relation("NotificationRecipient")
+  notificationsSent            Notification[]           @relation("NotificationActor")
 
-  sentJoinRequests     JoinRequest[] @relation("JoinRequestUser")
-  reviewedJoinRequests JoinRequest[] @relation("JoinRequestReviewer")
+  sentJoinRequests             JoinRequest[]            @relation("JoinRequestUser")
+  reviewedJoinRequests         JoinRequest[]            @relation("JoinRequestReviewer")
 
+  directConversationsAsUserOne DirectConversation[]     @relation("DirectConversation_userOne")
 
-  directConversationsAsUserOne DirectConversation[]
-    @relation("DirectConversation_userOne")
-
-  directConversationsAsUserTwo DirectConversation[]
-    @relation("DirectConversation_userTwo")
-
+  directConversationsAsUserTwo DirectConversation[]     @relation("DirectConversation_userTwo")
 
   @@map("users")
 }
 
 model AuthIdentity {
-  id                Uuid            @id @onCreate(uuid())
+  id                Uuid               @id @onCreate(uuid())
   userId            Uuid
   provider          AccountProvider
   providerAccountId String
   createdAt         temporal.CreatedAt
   updatedAt         temporal.UpdatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, providerAccountId])
   @@index([userId])
@@ -149,10 +145,10 @@ model AuthIdentity {
 }
 
 model RefreshSession {
-  id         Uuid      @id @onCreate(uuid())
+  id         Uuid               @id @onCreate(uuid())
   familyId   Uuid
   userId     Uuid
-  tokenHash  String    @unique
+  tokenHash  String             @unique
   deviceId   String?
   userAgent  String?
   ipAddress  String?
@@ -161,7 +157,7 @@ model RefreshSession {
   lastUsedAt DateTime?
   createdAt  temporal.CreatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
   @@index([familyId])
@@ -169,60 +165,57 @@ model RefreshSession {
 }
 
 model EmailVerificationToken {
-  id        Uuid      @id @onCreate(uuid())
+  id        Uuid               @id @onCreate(uuid())
   userId    Uuid
-  tokenHash String    @unique
+  tokenHash String             @unique
   expiresAt DateTime
   usedAt    DateTime?
   createdAt temporal.CreatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, expiresAt])
   @@map("email_verification_tokens")
 }
 
 model UserSettings {
-  id                 Uuid      @id @onCreate(uuid())
-  userId             Uuid      @unique
-  language           String    @default("id")
-  timezone           String    @default("Asia/Jakarta")
-  allowFriendRequest Boolean   @default(true)
-  showOnlineStatus   Boolean   @default(true)
+  id                 Uuid               @id @onCreate(uuid())
+  userId             Uuid               @unique
+  language           String             @default("id")
+  timezone           String             @default("Asia/Jakarta")
+  allowFriendRequest Boolean            @default(true)
+  showOnlineStatus   Boolean            @default(true)
   createdAt          temporal.CreatedAt
   updatedAt          temporal.UpdatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_settings")
 }
 
 model UserPresence {
-  id         Uuid      @id @onCreate(uuid())
-  userId     Uuid      @unique
-  status     String    @default("offline")
+  id         Uuid               @id @onCreate(uuid())
+  userId     Uuid               @unique
+  status     String             @default("offline")
   lastSeenAt DateTime?
   updatedAt  temporal.UpdatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("user_presence")
 }
 
-
 // FRIENDS & BLOCKS
-
-
 model Friendship {
-  id          Uuid            @id @onCreate(uuid())
+  id          Uuid               @id @onCreate(uuid())
   requesterId Uuid
   addresseeId Uuid
-  status      FriendshipStatus @default(Pending)
+  status      FriendshipStatus   @default(Pending)
   createdAt   temporal.CreatedAt
   updatedAt   temporal.UpdatedAt
 
-  requester User @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
-  addressee User @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
+  requester   User               @relation("FriendshipRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+  addressee   User               @relation("FriendshipAddressee", fields: [addresseeId], references: [id], onDelete: Cascade)
 
   @@unique([requesterId, addresseeId])
   @@index([addresseeId, status])
@@ -231,38 +224,35 @@ model Friendship {
 }
 
 model UserBlock {
-  id        Uuid      @id @onCreate(uuid())
+  id        Uuid               @id @onCreate(uuid())
   blockerId Uuid
   blockedId Uuid
   createdAt temporal.CreatedAt
 
-  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
-  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  blocker   User               @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User               @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
 
   @@unique([blockerId, blockedId])
   @@map("user_blocks")
 }
 
-
 // COMMUNITY & MEMBERSHIP
-
-
 model Community {
-  id          Uuid                @id @onCreate(uuid())
-  ownerId     Uuid
-  name        String
-  description String?
-  iconUrl     String?
-  visibility  CommunityVisibility @default(Private)
-  createdAt   temporal.CreatedAt
-  updatedAt   temporal.UpdatedAt
+  id           Uuid                @id @onCreate(uuid())
+  ownerId      Uuid
+  name         String
+  description  String?
+  iconUrl      String?
+  visibility   CommunityVisibility @default(Private)
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
 
-  owner       User             @relation("CommunityOwner", fields: [ownerId], references: [id], onDelete: Restrict)
-  members     CommunityMember[]
-  roles       Role[]
-  categories  ChannelCategory[]
-  channels    Channel[]
-  invitations Invitation[]
+  owner        User                @relation("CommunityOwner", fields: [ownerId], references: [id], onDelete: Restrict)
+  members      CommunityMember[]
+  roles        Role[]
+  categories   ChannelCategory[]
+  channels     Channel[]
+  invitations  Invitation[]
   joinRequests JoinRequest[]
 
   @@index([ownerId])
@@ -270,19 +260,19 @@ model Community {
 }
 
 model CommunityMember {
-  id          Uuid        @id @onCreate(uuid())
-  communityId Uuid
-  userId      Uuid
-  nickname    String?
-  status      MemberStatus @default(Active)
-  joinedAt    DateTime    @default(now())
-  leftAt      DateTime?
-  createdAt   temporal.CreatedAt
-  updatedAt   temporal.UpdatedAt
+  id            Uuid               @id @onCreate(uuid())
+  communityId   Uuid
+  userId        Uuid
+  nickname      String?
+  status        MemberStatus       @default(Active)
+  joinedAt      DateTime           @default(now())
+  leftAt        DateTime?
+  createdAt     temporal.CreatedAt
+  updatedAt     temporal.UpdatedAt
 
-  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  roles     MemberRole[]
+  community     Community          @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user          User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  roles         MemberRole[]
   voiceSessions VoiceSession[]
 
   @@unique([communityId, userId])
@@ -290,25 +280,22 @@ model CommunityMember {
   @@map("community_members")
 }
 
-
 // ROLES & PERMISSIONS
-
-
 model Role {
-  id          Uuid      @id @onCreate(uuid())
-  communityId Uuid
-  name        String
-  color       String?
-  position    Int       @default(0)
-  isDefault   Boolean   @default(false)
-  isManaged   Boolean   @default(false)
-  createdAt   temporal.CreatedAt
-  updatedAt   temporal.UpdatedAt
+  id                Uuid                  @id @onCreate(uuid())
+  communityId       Uuid
+  name              String
+  color             String?
+  position          Int                   @default(0)
+  isDefault         Boolean               @default(false)
+  isManaged         Boolean               @default(false)
+  createdAt         temporal.CreatedAt
+  updatedAt         temporal.UpdatedAt
 
-  community       Community       @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  permissions     RolePermission[]
+  community         Community             @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  permissions       RolePermission[]
   memberAssignments MemberRole[]
-  channelOverrides ChannelRoleOverride[]
+  channelOverrides  ChannelRoleOverride[]
 
   @@unique([communityId, name])
   @@index([communityId, position])
@@ -316,11 +303,13 @@ model Role {
 }
 
 model Permission {
-  id          Uuid      @id @onCreate(uuid())
-  code        String    @unique
-  description String?
+  id               Uuid                            @id @onCreate(uuid())
+  code             String                          @unique
+  description      String?
 
-  roles RolePermission[]
+  roles            RolePermission[]
+
+  channelOverrides ChannelRoleOverridePermission[]
 
   @@map("permissions")
 }
@@ -329,108 +318,119 @@ model RolePermission {
   roleId       Uuid
   permissionId Uuid
 
-  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permissionId])
   @@map("role_permissions")
 }
 
 model MemberRole {
-  memberId Uuid
-  roleId   Uuid
+  memberId   Uuid
+  roleId     Uuid
   assignedAt temporal.CreatedAt
 
-  member CommunityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  role   Role            @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  member     CommunityMember    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  role       Role               @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
   @@id([memberId, roleId])
   @@map("member_roles")
 }
 
-
 // CHANNELS & CATEGORY
-
-
 model ChannelCategory {
-  id          Uuid      @id @onCreate(uuid())
+  id          Uuid               @id @onCreate(uuid())
   communityId Uuid
   name        String
-  position    Int       @default(0)
+  position    Int                @default(0)
   createdAt   temporal.CreatedAt
   updatedAt   temporal.UpdatedAt
 
-  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  channels  Channel[]
+  community   Community          @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  channels    Channel[]
 
   @@index([communityId, position])
   @@map("channel_categories")
 }
 
 model Channel {
-  id          Uuid        @id @onCreate(uuid())
-  communityId Uuid
-  categoryId  Uuid?
-  name        String
-  description String?
-  type        ChannelType @default(Text)
-  position    Int         @default(0)
-  isPrivate   Boolean     @default(false)
-  createdAt   temporal.CreatedAt
-  updatedAt   temporal.UpdatedAt
+  id            Uuid                  @id @onCreate(uuid())
+  communityId   Uuid
+  categoryId    Uuid?
+  name          String
+  description   String?
+  type          ChannelType           @default(Text)
+  position      Int                   @default(0)
+  isPrivate     Boolean               @default(false)
+  createdAt     temporal.CreatedAt
+  updatedAt     temporal.UpdatedAt
 
-  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  category  ChannelCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  community     Community             @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  category      ChannelCategory?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
 
-  messages         Message[]
-  roleOverrides    ChannelRoleOverride[]
-  voiceSessions    VoiceSession[]
+  messages      Message[]
+  roleOverrides ChannelRoleOverride[]
+  voiceSessions VoiceSession[]
 
   @@index([communityId, position])
   @@index([categoryId])
   @@map("channels")
 }
 
-model ChannelRoleOverride {
-  id        Uuid      @id @onCreate(uuid())
-  channelId Uuid
-  roleId    Uuid
-  allowPermissions String[] @default([])
-  denyPermissions  String[] @default([])
-  createdAt temporal.CreatedAt
-  updatedAt temporal.UpdatedAt
+model ChannelRoleOverridePermission {
+  id           Uuid                @id @onCreate(uuid())
+  overrideId   Uuid
+  permissionId Uuid
+  effect       PermissionEffect
 
-  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  role    Role    @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  override     ChannelRoleOverride @relation(fields: [overrideId], references: [id], onDelete: Cascade)
+
+  permission   Permission          @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([overrideId, permissionId])
+  @@index([permissionId])
+  @@map("channel_role_override_permissions")
+}
+
+model ChannelRoleOverride {
+  id          Uuid                            @id @onCreate(uuid())
+  channelId   Uuid
+  roleId      Uuid
+
+  createdAt   temporal.CreatedAt
+  updatedAt   temporal.UpdatedAt
+
+  channel     Channel                         @relation(fields: [channelId], references: [id], onDelete: Cascade)
+
+  role        Role                            @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  permissions ChannelRoleOverridePermission[]
 
   @@unique([channelId, roleId])
   @@map("channel_role_overrides")
 }
 
-
 // MESSAGES
-
-
 model Message {
-  id        Uuid        @id @onCreate(uuid())
-  channelId Uuid
-  authorId  Uuid
-  replyToId Uuid?
-  content   String?
-  type      MessageType @default(Default)
-  editedAt  DateTime?
-  deletedAt DateTime?
-  createdAt temporal.CreatedAt
-  updatedAt temporal.UpdatedAt
+  id            Uuid                @id @onCreate(uuid())
+  channelId     Uuid
+  authorId      Uuid
+  replyToId     Uuid?
+  content       String?
+  type          MessageType         @default(Default)
+  editedAt      DateTime?
+  deletedAt     DateTime?
+  createdAt     temporal.CreatedAt
+  updatedAt     temporal.UpdatedAt
 
-  channel Channel @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  author  User    @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  channel       Channel             @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  author        User                @relation(fields: [authorId], references: [id], onDelete: Restrict)
 
-  replyTo Message?  @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
-  replies Message[] @relation("MessageReplies")
+  replyTo       Message?            @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies       Message[]           @relation("MessageReplies")
 
-  attachments MessageAttachment[]
-  reactions   MessageReaction[]
+  attachments   MessageAttachment[]
+  reactions     MessageReaction[]
   notifications Notification[]
 
   @@index([channelId, createdAt])
@@ -440,7 +440,7 @@ model Message {
 }
 
 model MessageAttachment {
-  id        Uuid      @id @onCreate(uuid())
+  id        Uuid               @id @onCreate(uuid())
   messageId Uuid
   fileName  String
   fileUrl   String
@@ -448,118 +448,92 @@ model MessageAttachment {
   fileSize  BigInt?
   createdAt temporal.CreatedAt
 
-  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  message   Message            @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@index([messageId])
   @@map("message_attachments")
 }
 
 model MessageReaction {
-  id        Uuid      @id @onCreate(uuid())
+  id        Uuid               @id @onCreate(uuid())
   messageId Uuid
   userId    Uuid
   emoji     String
   createdAt temporal.CreatedAt
 
-  message Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   Message            @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([messageId, userId, emoji])
   @@map("message_reactions")
 }
 
-
 // INVITATIONS & JOIN REQUESTS
-
-
 model Invitation {
-  id          Uuid                 @id @onCreate(uuid())
-  communityId Uuid
-  code        String               @unique
-  createdById Uuid
-  maxUses     Int?
-  useCount    Int                  @default(0)
-  expiresAt   DateTime?
-  requiresApproval Boolean         @default(false)
-  usagePolicy InvitationUsagePolicy @default(OnApproval)
-  revokedAt   DateTime?
-  createdAt   temporal.CreatedAt
-  updatedAt temporal.UpdatedAt
+  id               Uuid                  @id @onCreate(uuid())
+  communityId      Uuid
+  code             String                @unique
+  createdById      Uuid
+  maxUses          Int?
+  useCount         Int                   @default(0)
+  expiresAt        DateTime?
+  requiresApproval Boolean               @default(false)
+  usagePolicy      InvitationUsagePolicy @default(OnApproval)
+  revokedAt        DateTime?
+  createdAt        temporal.CreatedAt
+  updatedAt        temporal.UpdatedAt
 
-  creator User @relation(
-    "InvitationCreator",
-    fields: [createdById],
-    references: [id],
-    onDelete: Restrict
-  )
+  creator          User                  @relation("InvitationCreator", fields: [createdById], references: [id], onDelete: Restrict)
 
-  joinRequests JoinRequest[]
+  joinRequests     JoinRequest[]
 
-  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  community        Community             @relation(fields: [communityId], references: [id], onDelete: Cascade)
 
   @@index([communityId, expiresAt])
   @@map("invitations")
 }
 
 model JoinRequest {
-  id          Uuid             @id @onCreate(uuid())
-  communityId Uuid
-  userId      Uuid
+  id           Uuid               @id @onCreate(uuid())
+  communityId  Uuid
+  userId       Uuid
   invitationId Uuid?
-  status      JoinRequestStatus @default(Pending)
-  message     String?
+  status       JoinRequestStatus  @default(Pending)
+  message      String?
   reviewedById Uuid?
-  reviewedAt  DateTime?
-  createdAt   temporal.CreatedAt
-  updatedAt   temporal.UpdatedAt
-  
+  reviewedAt   DateTime?
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
 
-  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
-  user      User      @relation("JoinRequestUser", fields: [userId], references: [id], onDelete: Cascade)
-  reviewer  User?     @relation("JoinRequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
-  invitation Invitation? @relation(
-    fields: [invitationId],
-    references: [id],
-    onDelete: SetNull
-  )
+  community    Community          @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user         User               @relation("JoinRequestUser", fields: [userId], references: [id], onDelete: Cascade)
+  reviewer     User?              @relation("JoinRequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  invitation   Invitation?        @relation(fields: [invitationId], references: [id], onDelete: SetNull)
 
   @@index([communityId, status])
   @@index([userId, status])
   @@map("join_requests")
 }
 
-
 // DIRECT MESSAGES
-
-
 model DirectConversation {
-  id         Uuid      @id @onCreate(uuid())
-  userOneId  Uuid
-  userTwoId  Uuid
-  createdAt  temporal.CreatedAt
-  updatedAt  temporal.UpdatedAt
+  id        Uuid               @id @onCreate(uuid())
+  userOneId Uuid
+  userTwoId Uuid
+  createdAt temporal.CreatedAt
+  updatedAt temporal.UpdatedAt
 
-  userOne User @relation(
-    "DirectConversation_userOne",
-    fields: [userOneId],
-    references: [id],
-    onDelete: Cascade
-  )
+  userOne   User               @relation("DirectConversation_userOne", fields: [userOneId], references: [id], onDelete: Cascade)
 
-  userTwo User @relation(
-    "DirectConversation_userTwo",
-    fields: [userTwoId],
-    references: [id],
-    onDelete: Cascade
-  )
-  messages DirectMessage[]
+  userTwo   User               @relation("DirectConversation_userTwo", fields: [userTwoId], references: [id], onDelete: Cascade)
+  messages  DirectMessage[]
 
   @@unique([userOneId, userTwoId])
   @@map("direct_conversations")
 }
 
 model DirectMessage {
-  id             Uuid      @id @onCreate(uuid())
+  id             Uuid               @id @onCreate(uuid())
   conversationId Uuid
   authorId       Uuid
   content        String?
@@ -568,42 +542,36 @@ model DirectMessage {
   createdAt      temporal.CreatedAt
   updatedAt      temporal.UpdatedAt
 
-  conversation DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
-  author       User               @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  conversation   DirectConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  author         User               @relation(fields: [authorId], references: [id], onDelete: Restrict)
 
   @@index([conversationId, createdAt])
   @@map("direct_messages")
 }
 
-
 // VOICE SESSIONS
-
-
 model VoiceSession {
-  id        Uuid              @id @onCreate(uuid())
+  id        Uuid               @id @onCreate(uuid())
   channelId Uuid
   memberId  Uuid
   userId    Uuid
   status    VoiceSessionStatus @default(Active)
-  joinedAt  DateTime          @default(now())
+  joinedAt  DateTime           @default(now())
   leftAt    DateTime?
   createdAt temporal.CreatedAt
 
-  channel Channel         @relation(fields: [channelId], references: [id], onDelete: Cascade)
-  member  CommunityMember @relation(fields: [memberId], references: [id], onDelete: Cascade)
-  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channel   Channel            @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  member    CommunityMember    @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([channelId, status])
   @@index([userId, status])
   @@map("voice_sessions")
 }
 
-
 // NOTIFICATIONS
-
-
 model Notification {
-  id          Uuid             @id @onCreate(uuid())
+  id          Uuid               @id @onCreate(uuid())
   recipientId Uuid
   actorId     Uuid?
   messageId   Uuid?
@@ -614,9 +582,9 @@ model Notification {
   readAt      DateTime?
   createdAt   temporal.CreatedAt
 
-  recipient User     @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
-  actor     User?    @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
-  message   Message? @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  recipient   User               @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  actor       User?              @relation("NotificationActor", fields: [actorId], references: [id], onDelete: SetNull)
+  message     Message?           @relation(fields: [messageId], references: [id], onDelete: Cascade)
 
   @@index([recipientId, readAt, createdAt])
   @@map("notifications")

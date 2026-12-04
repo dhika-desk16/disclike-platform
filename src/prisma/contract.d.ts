@@ -18,9 +18,9 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'e6b8a6acacc62d391a1223f0eb513af01c9ffbe07eec6eaf17676f78cf0a9c2d'>;
+  StorageHashBase<'00642cbd6081e22475910ff8ef4b17c2e4a3094b584e8ca21385f76b733fbca7'>;
 export type ExecutionHash =
-  ExecutionHashBase<'4c45d2255ccbeaffc76bdc8e1a65a4ca3b6e8f7dabb5cecf35f1cc6df01ee4dd'>;
+  ExecutionHashBase<'362bc483daf17185bb6cdb720321a299b35a4b6c211db77803f2b94ce0423803'>;
 export type ProfileHash =
   ProfileHashBase<'3916f444a8a17ad749191acf9e08dad97d1a327b88c2f1d45d12f240296aa8b2'>;
 
@@ -285,6 +285,9 @@ type FieldTypeOverrides = {
           readonly input: 'text' | 'voice' | 'announcement';
         };
       };
+      readonly ChannelRoleOverridePermission: {
+        readonly effect: { readonly output: 'allow' | 'deny'; readonly input: 'allow' | 'deny' };
+      };
       readonly Community: {
         readonly visibility: {
           readonly output: 'public' | 'private';
@@ -373,6 +376,9 @@ type ColumnTypeOverrides = {
         readonly output: 'google' | 'github';
         readonly input: 'google' | 'github';
       };
+    };
+    readonly channel_role_override_permissions: {
+      readonly effect: { readonly output: 'allow' | 'deny'; readonly input: 'allow' | 'deny' };
     };
     readonly channels: {
       readonly type: {
@@ -498,16 +504,24 @@ export namespace Models {
     readonly [RelationKeys]?: 'channels' | 'community';
   };
   export type public_ChannelRoleOverride = {
-    allowPermissions: FieldOutputTypes['public']['ChannelRoleOverride']['allowPermissions'];
     channelId: FieldOutputTypes['public']['ChannelRoleOverride']['channelId'];
     createdAt: FieldOutputTypes['public']['ChannelRoleOverride']['createdAt'];
-    denyPermissions: FieldOutputTypes['public']['ChannelRoleOverride']['denyPermissions'];
     id: FieldOutputTypes['public']['ChannelRoleOverride']['id'];
     roleId: FieldOutputTypes['public']['ChannelRoleOverride']['roleId'];
     updatedAt: FieldOutputTypes['public']['ChannelRoleOverride']['updatedAt'];
     channel: public_Channel;
+    permissions: public_ChannelRoleOverridePermission[];
     role: public_Role;
-    readonly [RelationKeys]?: 'channel' | 'role';
+    readonly [RelationKeys]?: 'channel' | 'permissions' | 'role';
+  };
+  export type public_ChannelRoleOverridePermission = {
+    effect: FieldOutputTypes['public']['ChannelRoleOverridePermission']['effect'];
+    id: FieldOutputTypes['public']['ChannelRoleOverridePermission']['id'];
+    overrideId: FieldOutputTypes['public']['ChannelRoleOverridePermission']['overrideId'];
+    permissionId: FieldOutputTypes['public']['ChannelRoleOverridePermission']['permissionId'];
+    override: public_ChannelRoleOverride;
+    permission: public_Permission;
+    readonly [RelationKeys]?: 'override' | 'permission';
   };
   export type public_Community = {
     createdAt: FieldOutputTypes['public']['Community']['createdAt'];
@@ -694,8 +708,9 @@ export namespace Models {
     code: FieldOutputTypes['public']['Permission']['code'];
     description: FieldOutputTypes['public']['Permission']['description'];
     id: FieldOutputTypes['public']['Permission']['id'];
+    channelOverrides: public_ChannelRoleOverridePermission[];
     roles: public_RolePermission[];
-    readonly [RelationKeys]?: 'roles';
+    readonly [RelationKeys]?: 'channelOverrides' | 'roles';
   };
   export type public_RefreshSession = {
     createdAt: FieldOutputTypes['public']['RefreshSession']['createdAt'];
@@ -846,6 +861,7 @@ export declare const models: {
     Channel: Models.public_Channel;
     ChannelCategory: Models.public_ChannelCategory;
     ChannelRoleOverride: Models.public_ChannelRoleOverride;
+    ChannelRoleOverridePermission: Models.public_ChannelRoleOverridePermission;
     Community: Models.public_Community;
     CommunityMember: Models.public_CommunityMember;
     DirectConversation: Models.public_DirectConversation;
@@ -1031,18 +1047,78 @@ type ContractBase = Omit<
                 },
               ];
             };
-            readonly channel_role_overrides: {
+            readonly channel_role_override_permissions: {
               columns: {
-                readonly allowPermissions: {
+                readonly effect: {
                   readonly dataType: 'pg/text';
                   readonly codecId: 'pg/text@1';
                   readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
-                  };
-                  readonly many: { readonly elementNullable: false };
+                  readonly many: false;
                 };
+                readonly id: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly overrideId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+                readonly permissionId: {
+                  readonly dataType: 'pg/uuid';
+                  readonly codecId: 'pg/uuid@1';
+                  readonly nullable: false;
+                  readonly many: false;
+                };
+              };
+              primaryKey: { readonly columns: readonly ['id'] };
+              uniques: readonly [{ readonly columns: readonly ['overrideId', 'permissionId'] }];
+              indexes: readonly [
+                {
+                  readonly name: 'channel_role_override_permissions_overrideId_idx_72cf4063';
+                  readonly prefix: 'channel_role_override_permissions_overrideId_idx';
+                  readonly columns: readonly ['overrideId'];
+                  readonly unique: false;
+                },
+                {
+                  readonly name: 'channel_role_override_permissions_permissionId_idx_f46fcdf5';
+                  readonly prefix: 'channel_role_override_permissions_permissionId_idx';
+                  readonly columns: readonly ['permissionId'];
+                  readonly unique: false;
+                },
+              ];
+              foreignKeys: readonly [
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'channel_role_override_permissions';
+                    readonly columns: readonly ['overrideId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'channel_role_overrides';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+                {
+                  readonly source: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'channel_role_override_permissions';
+                    readonly columns: readonly ['permissionId'];
+                  };
+                  readonly target: {
+                    readonly namespaceId: 'public' & NamespaceId;
+                    readonly tableName: 'permissions';
+                    readonly columns: readonly ['id'];
+                  };
+                },
+              ];
+            };
+            readonly channel_role_overrides: {
+              columns: {
                 readonly channelId: {
                   readonly dataType: 'pg/uuid';
                   readonly codecId: 'pg/uuid@1';
@@ -1055,16 +1131,6 @@ type ContractBase = Omit<
                   readonly nullable: false;
                   readonly typeParams: { readonly precision: 3 };
                   readonly many: false;
-                };
-                readonly denyPermissions: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/text@1', readonly []>;
-                  };
-                  readonly many: { readonly elementNullable: false };
                 };
                 readonly id: {
                   readonly dataType: 'pg/uuid';
@@ -3367,6 +3433,10 @@ type ContractBase = Omit<
                 'system',
               ];
             };
+            readonly PermissionEffect: {
+              readonly kind: 'valueSet';
+              readonly values: readonly ['allow', 'deny'];
+            };
             readonly VoiceSessionStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly ['active', 'ended'];
@@ -3389,6 +3459,10 @@ type ContractBase = Omit<
     readonly channel_categories: {
       readonly namespace: 'public' & NamespaceId;
       readonly model: 'ChannelCategory';
+    };
+    readonly channel_role_override_permissions: {
+      readonly namespace: 'public' & NamespaceId;
+      readonly model: 'ChannelRoleOverridePermission';
     };
     readonly channel_role_overrides: {
       readonly namespace: 'public' & NamespaceId;
@@ -3740,11 +3814,6 @@ type ContractBase = Omit<
           };
           readonly ChannelRoleOverride: {
             readonly fields: {
-              readonly allowPermissions: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-                readonly many: { readonly elementNullable: false };
-              };
               readonly channelId: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
@@ -3756,11 +3825,6 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly typeParams: { readonly precision: 3 };
                 };
-              };
-              readonly denyPermissions: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-                readonly many: { readonly elementNullable: false };
               };
               readonly id: {
                 readonly nullable: false;
@@ -3792,6 +3856,17 @@ type ContractBase = Omit<
                   readonly targetFields: readonly ['id'];
                 };
               };
+              readonly permissions: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ChannelRoleOverridePermission';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['overrideId'];
+                };
+              };
               readonly role: {
                 readonly to: { readonly namespace: 'public' & NamespaceId; readonly model: 'Role' };
                 readonly cardinality: 'N:1';
@@ -3806,13 +3881,67 @@ type ContractBase = Omit<
               readonly table: 'channel_role_overrides';
               readonly namespaceId: 'public';
               readonly fields: {
-                readonly allowPermissions: { readonly column: 'allowPermissions' };
                 readonly channelId: { readonly column: 'channelId' };
                 readonly createdAt: { readonly column: 'createdAt' };
-                readonly denyPermissions: { readonly column: 'denyPermissions' };
                 readonly id: { readonly column: 'id' };
                 readonly roleId: { readonly column: 'roleId' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
+              };
+            };
+          };
+          readonly ChannelRoleOverridePermission: {
+            readonly fields: {
+              readonly effect: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
+              };
+              readonly id: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly overrideId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+              readonly permissionId: {
+                readonly nullable: false;
+                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/uuid@1' };
+              };
+            };
+            readonly relations: {
+              readonly override: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ChannelRoleOverride';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['overrideId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+              readonly permission: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'Permission';
+                };
+                readonly cardinality: 'N:1';
+                readonly nullable: false;
+                readonly on: {
+                  readonly localFields: readonly ['permissionId'];
+                  readonly targetFields: readonly ['id'];
+                };
+              };
+            };
+            readonly storage: {
+              readonly table: 'channel_role_override_permissions';
+              readonly namespaceId: 'public';
+              readonly fields: {
+                readonly effect: { readonly column: 'effect' };
+                readonly id: { readonly column: 'id' };
+                readonly overrideId: { readonly column: 'overrideId' };
+                readonly permissionId: { readonly column: 'permissionId' };
               };
             };
           };
@@ -5042,6 +5171,17 @@ type ContractBase = Omit<
               };
             };
             readonly relations: {
+              readonly channelOverrides: {
+                readonly to: {
+                  readonly namespace: 'public' & NamespaceId;
+                  readonly model: 'ChannelRoleOverridePermission';
+                };
+                readonly cardinality: '1:N';
+                readonly on: {
+                  readonly localFields: readonly ['id'];
+                  readonly targetFields: readonly ['permissionId'];
+                };
+              };
               readonly roles: {
                 readonly to: {
                   readonly namespace: 'public' & NamespaceId;
@@ -5985,6 +6125,13 @@ type ContractBase = Omit<
               { readonly name: 'System'; readonly value: 'system' },
             ];
           };
+          readonly PermissionEffect: {
+            readonly codecId: 'pg/text@1';
+            readonly members: readonly [
+              { readonly name: 'Allow'; readonly value: 'allow' },
+              { readonly name: 'Deny'; readonly value: 'deny' },
+            ];
+          };
           readonly VoiceSessionStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -6039,6 +6186,10 @@ type ContractBase = Omit<
             { readonly name: 'Message'; readonly value: 'message' },
             { readonly name: 'Mention'; readonly value: 'mention' },
             { readonly name: 'System'; readonly value: 'system' },
+          ];
+          readonly PermissionEffect: readonly [
+            { readonly name: 'Allow'; readonly value: 'allow' },
+            { readonly name: 'Deny'; readonly value: 'deny' },
           ];
           readonly VoiceSessionStatus: readonly [
             { readonly name: 'Active'; readonly value: 'active' },
@@ -6155,6 +6306,14 @@ type ContractBase = Omit<
           readonly ref: {
             readonly entry: 'channel_categories';
             readonly field: 'updatedAt';
+            readonly namespace: 'public';
+          };
+        },
+        {
+          readonly onCreate: { readonly id: 'uuidv4'; readonly kind: 'generator' };
+          readonly ref: {
+            readonly entry: 'channel_role_override_permissions';
+            readonly field: 'id';
             readonly namespace: 'public';
           };
         },

@@ -10,6 +10,7 @@ import { EmailModule } from './email/email.module.js';
 
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
+import { AuthorizationModule } from './authorization/authorization.module.js';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
     DatabaseModule,
     AuthModule,
     EmailModule,
+    AuthorizationModule,
   ],
   controllers: [AppController],
   providers: [

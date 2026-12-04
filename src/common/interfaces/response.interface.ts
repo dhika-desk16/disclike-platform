@@ -15,9 +15,8 @@ export const RESPONSE_META_KEY = 'response_meta';
 
 @Injectable()
 export class ResponseInterceptor<T>
-  implements NestInterceptor<T, ApiSuccessResponse<T>>
-{
-  constructor(private readonly reflector: Reflector) {}
+  implements NestInterceptor<T, ApiSuccessResponse<T>> {
+  constructor(private readonly reflector: Reflector) { }
 
   intercept(
     context: ExecutionContext,
@@ -41,7 +40,7 @@ export class ResponseInterceptor<T>
 
     return next.handle().pipe(
       map((data: T) => {
-        // Do not wrap responses that have no content.
+
         if (response.statusCode === 204 || data === undefined) {
           return data as ApiSuccessResponse<T>;
         }

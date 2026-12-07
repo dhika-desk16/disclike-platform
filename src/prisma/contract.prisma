@@ -42,12 +42,6 @@ enum MessageType {
   System = "system"
 }
 
-enum InvitationUsagePolicy {
-  @@type("pg/text@1")
-  OnRequest = "on_request"
-  OnApproval = "on_approval"
-}
-
 enum JoinRequestStatus {
   @@type("pg/text@1")
   Pending = "pending"
@@ -478,7 +472,6 @@ model Invitation {
   useCount         Int                   @default(0)
   expiresAt        DateTime?
   requiresApproval Boolean               @default(false)
-  usagePolicy      InvitationUsagePolicy @default(OnApproval)
   revokedAt        DateTime?
   createdAt        temporal.CreatedAt
   updatedAt        temporal.UpdatedAt

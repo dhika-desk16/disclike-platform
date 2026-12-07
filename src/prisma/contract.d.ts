@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'00642cbd6081e22475910ff8ef4b17c2e4a3094b584e8ca21385f76b733fbca7'>;
+  StorageHashBase<'e34a278719487b156be26a7c60e1b8fd6052d4eaf95ef055f68398b501b7e06d'>;
 export type ExecutionHash =
   ExecutionHashBase<'362bc483daf17185bb6cdb720321a299b35a4b6c211db77803f2b94ce0423803'>;
 export type ProfileHash =
@@ -306,12 +306,6 @@ type FieldTypeOverrides = {
           readonly input: 'pending' | 'accepted' | 'rejected';
         };
       };
-      readonly Invitation: {
-        readonly usagePolicy: {
-          readonly output: 'on_request' | 'on_approval';
-          readonly input: 'on_request' | 'on_approval';
-        };
-      };
       readonly JoinRequest: {
         readonly status: {
           readonly output: 'pending' | 'approved' | 'rejected' | 'cancelled';
@@ -402,12 +396,6 @@ type ColumnTypeOverrides = {
       readonly status: {
         readonly output: 'pending' | 'accepted' | 'rejected';
         readonly input: 'pending' | 'accepted' | 'rejected';
-      };
-    };
-    readonly invitations: {
-      readonly usagePolicy: {
-        readonly output: 'on_request' | 'on_approval';
-        readonly input: 'on_request' | 'on_approval';
       };
     };
     readonly join_requests: {
@@ -614,7 +602,6 @@ export namespace Models {
     requiresApproval: FieldOutputTypes['public']['Invitation']['requiresApproval'];
     revokedAt: FieldOutputTypes['public']['Invitation']['revokedAt'];
     updatedAt: FieldOutputTypes['public']['Invitation']['updatedAt'];
-    usagePolicy: FieldOutputTypes['public']['Invitation']['usagePolicy'];
     useCount: FieldOutputTypes['public']['Invitation']['useCount'];
     community: public_Community;
     creator: public_User;
@@ -1941,16 +1928,6 @@ type ContractBase = Omit<
                   readonly codecId: 'pg/timestamptz-date@1';
                   readonly nullable: false;
                   readonly typeParams: { readonly precision: 3 };
-                  readonly many: false;
-                };
-                readonly usagePolicy: {
-                  readonly dataType: 'pg/text';
-                  readonly codecId: 'pg/text@1';
-                  readonly nullable: false;
-                  readonly default: {
-                    readonly kind: 'literal';
-                    readonly value: DefaultLiteralValue<'pg/text@1', 'on_approval'>;
-                  };
                   readonly many: false;
                 };
                 readonly useCount: {
@@ -3405,10 +3382,6 @@ type ContractBase = Omit<
               readonly kind: 'valueSet';
               readonly values: readonly ['pending', 'accepted', 'rejected'];
             };
-            readonly InvitationUsagePolicy: {
-              readonly kind: 'valueSet';
-              readonly values: readonly ['on_request', 'on_approval'];
-            };
             readonly JoinRequestStatus: {
               readonly kind: 'valueSet';
               readonly values: readonly ['pending', 'approved', 'rejected', 'cancelled'];
@@ -4545,10 +4518,6 @@ type ContractBase = Omit<
                   readonly typeParams: { readonly precision: 3 };
                 };
               };
-              readonly usagePolicy: {
-                readonly nullable: false;
-                readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/text@1' };
-              };
               readonly useCount: {
                 readonly nullable: false;
                 readonly type: { readonly kind: 'scalar'; readonly codecId: 'pg/int4@1' };
@@ -4602,7 +4571,6 @@ type ContractBase = Omit<
                 readonly requiresApproval: { readonly column: 'requiresApproval' };
                 readonly revokedAt: { readonly column: 'revokedAt' };
                 readonly updatedAt: { readonly column: 'updatedAt' };
-                readonly usagePolicy: { readonly column: 'usagePolicy' };
                 readonly useCount: { readonly column: 'useCount' };
               };
             };
@@ -6082,13 +6050,6 @@ type ContractBase = Omit<
               { readonly name: 'Rejected'; readonly value: 'rejected' },
             ];
           };
-          readonly InvitationUsagePolicy: {
-            readonly codecId: 'pg/text@1';
-            readonly members: readonly [
-              { readonly name: 'OnRequest'; readonly value: 'on_request' },
-              { readonly name: 'OnApproval'; readonly value: 'on_approval' },
-            ];
-          };
           readonly JoinRequestStatus: {
             readonly codecId: 'pg/text@1';
             readonly members: readonly [
@@ -6158,10 +6119,6 @@ type ContractBase = Omit<
             { readonly name: 'Pending'; readonly value: 'pending' },
             { readonly name: 'Accepted'; readonly value: 'accepted' },
             { readonly name: 'Rejected'; readonly value: 'rejected' },
-          ];
-          readonly InvitationUsagePolicy: readonly [
-            { readonly name: 'OnRequest'; readonly value: 'on_request' },
-            { readonly name: 'OnApproval'; readonly value: 'on_approval' },
           ];
           readonly JoinRequestStatus: readonly [
             { readonly name: 'Pending'; readonly value: 'pending' },

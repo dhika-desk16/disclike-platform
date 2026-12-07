@@ -29,6 +29,7 @@ import { EmailModule } from '../email/email.module.js';
   exports: [
     TokenService,
     JwtAuthGuard,
+    JwtStrategy,
   ],
 })
 export class AuthModule { }

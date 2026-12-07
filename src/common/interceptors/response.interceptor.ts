@@ -33,7 +33,6 @@ export class ResponseInterceptor<T>
 
     return next.handle().pipe(
       map((data: T) => {
-        // Preserve responses that intentionally have no content.
         if (response.statusCode === 204 || data === undefined) {
           return data as ApiSuccessResponse<T>;
         }

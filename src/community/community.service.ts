@@ -15,6 +15,7 @@ import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 export class CommunityService {
   constructor(private readonly prisma: PrismaService) { }
 
+
   async create(userId: string, dto: CreateCommunityDto) {
     return this.prisma.db.transaction(async (tx) => {
 
@@ -41,7 +42,7 @@ export class CommunityService {
       });
 
 
-      const memberRole = await tx.orm.public.Role.create({
+      await tx.orm.public.Role.create({
         communityId: community.id,
         name: 'Member',
         position: 0,
@@ -55,12 +56,6 @@ export class CommunityService {
         roleId: ownerRole.id,
       });
 
-      await tx.orm.public.MemberRole.create({
-        memberId: member.id,
-        roleId: memberRole.id,
-      });
-
-
       const permissionCodes = [
         'role.create',
         'role.view',
@@ -68,7 +63,9 @@ export class CommunityService {
         'invitation.create',
         'invitation.view',
         'invitation.manage',
-
+        'channel.cokereate',
+        'channel.view',
+        'channel.manage',
       ];
 
       for (const code of permissionCodes) {
@@ -82,17 +79,16 @@ export class CommunityService {
           );
         }
 
-
         await tx.orm.public.RolePermission.create({
           roleId: ownerRole.id,
           permissionId: permission.id,
         });
       }
 
-
       return community;
     });
   }
+
 
 
   async join(communityId: string, userId: string) {

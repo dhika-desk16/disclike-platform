@@ -26,6 +26,18 @@ const permissions = [
         code: 'invitation.manage',
         description: 'Allows revoking community invitations',
     },
+    {
+        code: 'channel.create',
+        description: 'Allows creating channels in a community',
+    },
+    {
+        code: 'channel.view',
+        description: 'Allows viewing channels in a community',
+    },
+    {
+        code: 'channel.manage',
+        description: 'Allows updating and deleting channels in a community',
+    },
 ];
 
 async function main() {

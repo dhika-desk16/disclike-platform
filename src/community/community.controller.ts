@@ -23,10 +23,19 @@ import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 import { PermissionsGuard } from '../authorization/guards/permissions.guard.js';
 import { Permissions } from '../authorization/decorators/permissions.decorator.js';
 import { FindJoinRequestsDto } from './dto/find-join-requests.dto.js';
+import { CreateChannelDto } from './dto/create-channel.dto.js';
+import { ChannelService } from './channel.service.js';
+import { UpdateChannelDto } from './dto/update-channel.dto.js';
+import { CreateChannelCategoryDto } from './dto/create-channel-category.dto.js';
+import { UpdateChannelCategoryDto } from './dto/update-channel-category.dto.js';
+
 
 @Controller('community')
 export class CommunityController {
-  constructor(private readonly communityService: CommunityService) { }
+  constructor(
+    private readonly communityService: CommunityService,
+    private readonly channelService: ChannelService
+  ) { }
 
   @Post()
   @UseGuards(JwtAuthGuard)
@@ -202,5 +211,121 @@ export class CommunityController {
   }
 
 
+  @Post(':communityId/channels')
+  @UseGuards(JwtAuthGuard, PermissionsGuard)
+  @Permissions('channel.create')
+  createChannel(
+    @Param('communityId') communityId: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: CreateChannelDto,
+  ) {
+    return this.channelService.createChannel(
+      communityId,
+      request.user.id,
+      dto,
+    );
+  }
+
+  @Get(':communityId/channels')
+  @UseGuards(JwtAuthGuard)
+  findChannels(
+    @Param('communityId') communityId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.channelService.findChannels(
+      communityId,
+      request.user.id,
+    );
+  }
+
+
+  @Patch(':communityId/channels/:channelId')
+  @UseGuards(JwtAuthGuard)
+  updateChannel(
+    @Param('communityId') communityId: string,
+    @Param('channelId') channelId: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: UpdateChannelDto,
+  ) {
+    return this.channelService.updateChannel(
+      communityId,
+      channelId,
+      request.user.id,
+      dto,
+    );
+  }
+
+
+  @Delete(':communityId/channels/:channelId')
+  @UseGuards(JwtAuthGuard)
+  deleteChannel(
+    @Param('communityId') communityId: string,
+    @Param('channelId') channelId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.channelService.deleteChannel(
+      communityId,
+      channelId,
+      request.user.id,
+    );
+  }
+
+  @Post(':communityId/channel-categories')
+  @UseGuards(JwtAuthGuard)
+  createCategory(
+    @Param('communityId') communityId: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: CreateChannelCategoryDto,
+  ) {
+    return this.channelService.createCategory(
+      communityId,
+      request.user.id,
+      dto,
+    );
+  }
+
+  @Get(':communityId/channel-categories')
+  @UseGuards(JwtAuthGuard)
+  findCategories(
+    @Param('communityId') communityId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.channelService.findCategories(
+      communityId,
+      request.user.id,
+    );
+  }
+
+
+  @Patch(':communityId/channel-categories/:categoryId')
+  @UseGuards(JwtAuthGuard)
+  updateCategory(
+    @Param('communityId') communityId: string,
+    @Param('categoryId') categoryId: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: UpdateChannelCategoryDto,
+  ) {
+    return this.channelService.updateCategory(
+      communityId,
+      categoryId,
+      request.user.id,
+      dto,
+    );
+  }
+
+
+  @Delete(':communityId/channel-categories/:categoryId')
+  @UseGuards(JwtAuthGuard)
+  deleteCategory(
+    @Param('communityId') communityId: string,
+    @Param('categoryId') categoryId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.channelService.deleteCategory(
+      communityId,
+      categoryId,
+      request.user.id,
+    );
+  }
 
 }

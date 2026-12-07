@@ -7,22 +7,31 @@ import { PermissionEvaluatorService } from './services/permission-evaluator.serv
 import { PermissionsGuard } from './guards/permissions.guard.js';
 import { RolesController } from './roles/roles.controller.js';
 import { RolesService } from './roles/roles.service.js';
+import { ChannelOverridesController } from './channel-overrides/channel-overrides.controller.js';
+import { ChannelOverridesService } from './channel-overrides/channel-overrides.service.js';
+import { AuthModule } from '../auth/auth.module.js';
 
 @Module({
+  imports: [
+    AuthModule,
+  ],
   controllers: [
     AuthorizationController,
     RolesController,
+    ChannelOverridesController,
   ],
   providers: [
     AuthorizationService,
     PermissionEvaluatorService,
     PermissionsGuard,
     RolesService,
+    ChannelOverridesService,
   ],
   exports: [
     PermissionEvaluatorService,
     PermissionsGuard,
     RolesService,
+    ChannelOverridesService,
   ],
 })
-export class AuthorizationModule {}
+export class AuthorizationModule { }

@@ -177,19 +177,6 @@
               }
             ]
           },
-          "InvitationUsagePolicy": {
-            "codecId": "pg/text@1",
-            "members": [
-              {
-                "name": "OnRequest",
-                "value": "on_request"
-              },
-              {
-                "name": "OnApproval",
-                "value": "on_approval"
-              }
-            ]
-          },
           "JoinRequestStatus": {
             "codecId": "pg/text@1",
             "members": [
@@ -1857,19 +1844,6 @@
                   }
                 }
               },
-              "usagePolicy": {
-                "nullable": false,
-                "type": {
-                  "codecId": "pg/text@1",
-                  "kind": "scalar"
-                },
-                "valueSet": {
-                  "entityKind": "enum",
-                  "entityName": "InvitationUsagePolicy",
-                  "namespaceId": "public",
-                  "plane": "domain"
-                }
-              },
               "useCount": {
                 "nullable": false,
                 "type": {
@@ -1958,9 +1932,6 @@
                 },
                 "updatedAt": {
                   "column": "updatedAt"
-                },
-                "usagePolicy": {
-                  "column": "usagePolicy"
                 },
                 "useCount": {
                   "column": "useCount"
@@ -5536,13 +5507,6 @@
               ]
             },
             "invitations": {
-              "checks": [
-                {
-                  "expression": "\"usagePolicy\" IN ('on_request', 'on_approval')",
-                  "name": "invitations_usagePolicy_check_dbf883ee",
-                  "prefix": "invitations_usagePolicy_check"
-                }
-              ],
               "columns": {
                 "code": {
                   "codecId": "pg/text@1",
@@ -5608,21 +5572,6 @@
                   "nullable": false,
                   "typeParams": {
                     "precision": 3
-                  }
-                },
-                "usagePolicy": {
-                  "codecId": "pg/text@1",
-                  "dataType": "pg/text",
-                  "default": {
-                    "kind": "literal",
-                    "value": "on_approval"
-                  },
-                  "nullable": false,
-                  "valueSet": {
-                    "entityKind": "valueSet",
-                    "entityName": "InvitationUsagePolicy",
-                    "namespaceId": "public",
-                    "plane": "storage"
                   }
                 },
                 "useCount": {
@@ -7538,13 +7487,6 @@
                 "rejected"
               ]
             },
-            "InvitationUsagePolicy": {
-              "kind": "valueSet",
-              "values": [
-                "on_request",
-                "on_approval"
-              ]
-            },
             "JoinRequestStatus": {
               "kind": "valueSet",
               "values": [
@@ -7601,7 +7543,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "00642cbd6081e22475910ff8ef4b17c2e4a3094b584e8ca21385f76b733fbca7"
+    "storageHash": "e34a278719487b156be26a7c60e1b8fd6052d4eaf95ef055f68398b501b7e06d"
   },
   "execution": {
     "executionHash": "362bc483daf17185bb6cdb720321a299b35a4b6c211db77803f2b94ce0423803",

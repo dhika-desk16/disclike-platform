@@ -12,6 +12,9 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { AuthorizationModule } from './authorization/authorization.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { CommunityModule } from './community/community.module.js';
+import { MessageModule } from './message/message.module.js';
+import { EventsModule } from './events/events.module.js';
+import { LiveKitModule } from './livekit/livekit.module.js';
 
 @Module({
   imports: [
@@ -24,6 +27,9 @@ import { CommunityModule } from './community/community.module.js';
     EmailModule,
     AuthorizationModule,
     CommunityModule,
+    MessageModule,
+    EventsModule,
+    LiveKitModule,
   ],
   controllers: [AppController],
   providers: [
@@ -38,4 +44,4 @@ import { CommunityModule } from './community/community.module.js';
     },
   ],
 })
-export class AppModule {}
+export class AppModule { }

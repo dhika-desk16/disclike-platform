@@ -11,6 +11,10 @@ import { JwtStrategy } from './strategies/jwt.strategy.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 
 import { EmailModule } from '../email/email.module.js';
+import { SessionSocketRegistry } from './services/session-socket-registry.service.js';
+import { OAuthService } from './services/oauth.service.js';
+import { GoogleStrategy } from './strategies/google.strategy.js';
+import { GitHubStrategy } from './strategies/github.strategy.js';
 
 @Module({
   imports: [
@@ -23,13 +27,18 @@ import { EmailModule } from '../email/email.module.js';
     PasswordService,
     EmailVerificationService,
     TokenService,
+    OAuthService,
+    GoogleStrategy,
+    GitHubStrategy,
     JwtStrategy,
     JwtAuthGuard,
+    SessionSocketRegistry,
   ],
   exports: [
     TokenService,
     JwtAuthGuard,
     JwtStrategy,
+    SessionSocketRegistry,
   ],
 })
 export class AuthModule { }

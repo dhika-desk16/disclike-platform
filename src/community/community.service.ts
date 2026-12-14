@@ -9,11 +9,13 @@ import {
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateCommunityDto } from './dto/create-community.dto.js';
 import { randomBytes } from 'node:crypto';
+import { UpdateCommunityDto } from './dto/update-community.dto.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
 
 @Injectable()
 export class CommunityService {
   constructor(private readonly prisma: PrismaService) { }
+
 
 
   async create(userId: string, dto: CreateCommunityDto) {
@@ -26,12 +28,10 @@ export class CommunityService {
         visibility: dto.visibility ?? 'private',
       });
 
-
       const member = await tx.orm.public.CommunityMember.create({
         communityId: community.id,
         userId,
       });
-
 
       const ownerRole = await tx.orm.public.Role.create({
         communityId: community.id,
@@ -41,8 +41,7 @@ export class CommunityService {
         isDefault: false,
       });
 
-
-      await tx.orm.public.Role.create({
+      const memberRole = await tx.orm.public.Role.create({
         communityId: community.id,
         name: 'Member',
         position: 0,
@@ -50,25 +49,26 @@ export class CommunityService {
         isDefault: true,
       });
 
-
       await tx.orm.public.MemberRole.create({
         memberId: member.id,
         roleId: ownerRole.id,
       });
 
-      const permissionCodes = [
+      const ownerPermissions = [
         'role.create',
         'role.view',
         'role.manage',
         'invitation.create',
         'invitation.view',
         'invitation.manage',
-        'channel.cokereate',
+        'channel.create',
         'channel.view',
         'channel.manage',
+        'message.create',
+        'message.manage',
       ];
 
-      for (const code of permissionCodes) {
+      for (const code of ownerPermissions) {
         const permission = await tx.orm.public.Permission
           .where({ code })
           .first();
@@ -84,6 +84,21 @@ export class CommunityService {
           permissionId: permission.id,
         });
       }
+
+      const messageCreatePermission = await tx.orm.public.Permission
+        .where({ code: 'message.create' })
+        .first();
+
+      if (!messageCreatePermission) {
+        throw new InternalServerErrorException(
+          'Permission "message.create" is not registered',
+        );
+      }
+
+      await tx.orm.public.RolePermission.create({
+        roleId: memberRole.id,
+        permissionId: messageCreatePermission.id,
+      });
 
       return community;
     });
@@ -294,6 +309,42 @@ export class CommunityService {
     };
   }
 
+  async findMyCommunities(userId: string) {
+    const memberships = await this.prisma.db.orm.public.CommunityMember
+      .where({
+        userId,
+        status: 'active',
+      })
+      .all();
+
+    const items = await Promise.all(
+      memberships.map(async (membership) => {
+        const community = await this.prisma.db.orm.public.Community
+          .where({ id: membership.communityId })
+          .first();
+
+        if (!community) {
+          return null;
+        }
+
+        return {
+          id: community.id,
+          name: community.name,
+          description: community.description,
+          iconUrl: community.iconUrl,
+          visibility: community.visibility,
+          joinedAt: membership.joinedAt,
+          createdAt: community.createdAt,
+          isOwner: community.ownerId === userId,
+        };
+      }),
+    );
+
+    return {
+      items: items.filter((community) => community !== null),
+      total: items.filter((community) => community !== null).length,
+    };
+  }
 
   async findOne(communityId: string, userId: string) {
 
@@ -998,5 +1049,60 @@ export class CommunityService {
         status: 'cancelled',
       };
     });
+  }
+
+  async updateCommunity(
+    communityId: string,
+    userId: string,
+    dto: UpdateCommunityDto,
+  ) {
+
+    const community = await this.prisma.db.orm.public.Community
+      .where({ id: communityId })
+      .first();
+
+    if (!community) {
+      throw new NotFoundException('Community not found');
+    }
+
+    if (community.ownerId !== userId) {
+      throw new ForbiddenException(
+        'Only the community owner can update the community',
+      );
+    }
+
+    const updateData = Object.fromEntries(
+      Object.entries(dto).filter(([, value]) => value !== undefined),
+    ) as {
+      name?: string;
+      description?: string | null;
+      visibility?: 'public' | 'private';
+    };
+
+    if (Object.keys(updateData).length === 0) {
+      throw new BadRequestException('No valid fields provided for update');
+    }
+
+    if (
+      updateData.visibility !== undefined &&
+      !['public', 'private'].includes(updateData.visibility)
+    ) {
+      throw new BadRequestException(
+        'Visibility must be either "public" or "private"',
+      );
+    }
+
+    await this.prisma.db.orm.public.Community
+      .where({ id: communityId })
+      .update(updateData);
+
+    const updatedCommunity = await this.prisma.db.orm.public.Community
+      .where({ id: communityId })
+      .first();
+
+    return {
+      message: 'Community updated successfully',
+      community: updatedCommunity,
+    };
   }
 }

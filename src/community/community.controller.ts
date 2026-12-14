@@ -46,6 +46,15 @@ export class CommunityController {
     return this.communityService.create(request.user.id, dto);
   }
 
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  findMyCommunities(
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.communityService.findMyCommunities(
+      request.user.id,
+    );
+  }
 
   @Post(':communityId/join')
   @UseGuards(JwtAuthGuard)
@@ -96,6 +105,20 @@ export class CommunityController {
     );
   }
 
+
+  @Patch(':communityId')
+  @UseGuards(JwtAuthGuard)
+  updateCommunity(
+    @Param('communityId') communityId: string,
+    @Req() request: AuthenticatedRequest,
+    @Body() dto: UpdateCommunityDto,
+  ) {
+    return this.communityService.updateCommunity(
+      communityId,
+      request.user.id,
+      dto,
+    );
+  }
 
 
   @Post(':communityId/invitations')

@@ -6,10 +6,8 @@ import {
   type EvaluatePermissionInput,
 } from './permission-evaluator.service.js';
 
-// Representasikan satu baris data database.
 type Row = Record<string, unknown>;
 
-// Definisikan data yang dapat digunakan oleh mock database.
 interface TestData {
   members?: Row[];
   permissions?: Row[];
@@ -21,14 +19,12 @@ interface TestData {
   overridePermissions?: Row[];
 }
 
-// Cocokkan data berdasarkan seluruh kondisi where.
 function matches(row: Row, filter: Row): boolean {
   return Object.entries(filter).every(
     ([key, value]) => row[key] === value,
   );
 }
 
-// Buat mock tabel dengan operasi where, first, dan all.
 function createTable(rows: Row[]) {
   return {
     where: vi.fn((filter: Row) => ({
@@ -42,7 +38,6 @@ function createTable(rows: Row[]) {
   };
 }
 
-// Buat evaluator dengan database mock.
 function createEvaluator(data: TestData = {}) {
   const publicDatabase = {
     CommunityMember: createTable(data.members ?? []),
@@ -68,7 +63,6 @@ function createEvaluator(data: TestData = {}) {
   return new PermissionEvaluatorService(prismaMock);
 }
 
-// Data dasar untuk pengujian.
 const baseData: TestData = {
   members: [
     {
@@ -110,14 +104,12 @@ const baseData: TestData = {
   ],
 };
 
-// Data input standar untuk evaluator.
 const baseInput: EvaluatePermissionInput = {
   userId: 'user-1',
   communityId: 'community-1',
   permission: 'channel.message.send',
 };
 
-// Jalankan seluruh pengujian PermissionEvaluatorService.
 describe('PermissionEvaluatorService', () => {
   it('should deny when membership does not exist', async () => {
     const evaluator = createEvaluator({

@@ -10,6 +10,7 @@ import { RegisterDto } from './dto/register.dto.js';
 import { PasswordService } from './services/password.service.js';
 import { EmailVerificationService } from './services/email-verification.service.js';
 import { TokenService } from './services/token.service.js';
+import { SessionSocketRegistry } from './services/session-socket-registry.service.js';
 
 type PostgresQueryError = Error & {
   sqlState?: string;
@@ -24,6 +25,7 @@ export class AuthService {
     private readonly passwordService: PasswordService,
     private readonly emailVerificationService: EmailVerificationService,
     private readonly tokenService: TokenService,
+    private readonly sessionSocketRegistry: SessionSocketRegistry,
   ) { }
 
   async register(dto: RegisterDto) {
@@ -184,7 +186,6 @@ export class AuthService {
     };
   }
 
-
   async refresh(
     rawToken: string,
     metadata?: {
@@ -192,18 +193,14 @@ export class AuthService {
       ipAddress?: string;
     },
   ) {
-
     const tokenHash = this.tokenService.hashRefreshToken(rawToken);
-
     const now = new Date();
-
 
     const nextRefreshToken = this.tokenService.generateRefreshToken();
     const nextTokenHash =
       this.tokenService.hashRefreshToken(nextRefreshToken);
 
     const result = await this.prisma.db.transaction(async (tx) => {
-
       const session = await tx.orm.public.RefreshSession
         .where({ tokenHash })
         .forUpdate()
@@ -215,6 +212,11 @@ export class AuthService {
 
 
       if (session.revokedAt) {
+        const familySessions =
+          await tx.orm.public.RefreshSession
+            .where({ familyId: session.familyId })
+            .all();
+
         await tx.orm.public.RefreshSession
           .where({
             familyId: session.familyId,
@@ -224,7 +226,12 @@ export class AuthService {
             revokedAt: now,
           });
 
-        return { status: 'reuse' as const };
+        return {
+          status: 'reuse' as const,
+          sessionIds: familySessions.map(
+            (item) => item.id,
+          ),
+        };
       }
 
 
@@ -235,15 +242,22 @@ export class AuthService {
             revokedAt: now,
           });
 
-        return { status: 'expired' as const };
+        return {
+          status: 'expired' as const,
+          sessionIds: [session.id],
+        };
       }
-
 
       const user = await tx.orm.public.User
         .where({ id: session.userId })
         .first();
 
+
       if (!user || user.disabledAt || !user.emailVerifiedAt) {
+        const familySessions =
+          await tx.orm.public.RefreshSession
+            .where({ familyId: session.familyId })
+            .all();
 
         await tx.orm.public.RefreshSession
           .where({
@@ -254,7 +268,12 @@ export class AuthService {
             revokedAt: now,
           });
 
-        return { status: 'unavailable' as const };
+        return {
+          status: 'unavailable' as const,
+          sessionIds: familySessions.map(
+            (item) => item.id,
+          ),
+        };
       }
 
 
@@ -268,7 +287,6 @@ export class AuthService {
           lastUsedAt: now,
         });
 
-
       const nextSession =
         await tx.orm.public.RefreshSession.create({
           familyId: session.familyId,
@@ -277,17 +295,20 @@ export class AuthService {
           deviceId: session.deviceId,
           userAgent: metadata?.userAgent ?? session.userAgent,
           ipAddress: metadata?.ipAddress ?? session.ipAddress,
-          expiresAt: new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000),
+          expiresAt: new Date(
+            now.getTime() + 7 * 24 * 60 * 60 * 1000,
+          ),
         });
 
-
-      const accessToken = await this.tokenService.generateAccessToken({
-        sub: user.id,
-        sid: nextSession.id,
-      });
+      const accessToken =
+        await this.tokenService.generateAccessToken({
+          sub: user.id,
+          sid: nextSession.id,
+        });
 
       return {
         status: 'success' as const,
+        previousSessionId: session.id,
         accessToken,
         refreshToken: nextRefreshToken,
         user: {
@@ -303,30 +324,75 @@ export class AuthService {
       };
     });
 
+    if (result.status === 'success') {
+      this.sessionSocketRegistry.disconnectSession(
+        result.previousSessionId,
+      );
 
-    if (result.status !== 'success') {
-      throw new UnauthorizedException('Refresh token is invalid or expired');
+      return {
+        accessToken: result.accessToken,
+        refreshToken: result.refreshToken,
+        user: result.user,
+      };
     }
 
-    return result;
+    if (
+      'sessionIds' in result &&
+      Array.isArray(result.sessionIds)
+    ) {
+      this.sessionSocketRegistry.disconnectSessions(
+        result.sessionIds,
+      );
+    }
+
+    throw new UnauthorizedException(
+      'Refresh token is invalid or expired',
+    );
   }
 
 
 
   async logout(rawToken?: string): Promise<{ loggedOut: true }> {
     if (rawToken) {
-      const tokenHash = this.tokenService.hashRefreshToken(rawToken);
+      const tokenHash =
+        this.tokenService.hashRefreshToken(rawToken);
 
       const now = new Date();
 
-      await this.prisma.db.orm.public.RefreshSession
-        .where({
-          tokenHash,
-          revokedAt: null,
-        })
-        .updateAll({
-          revokedAt: now,
-        });
+
+      const result = await this.prisma.db.transaction(async (tx) => {
+        const session = await tx.orm.public.RefreshSession
+          .where({
+            tokenHash,
+            revokedAt: null,
+          })
+          .forUpdate()
+          .first();
+
+        if (!session) {
+          return { sessionId: null };
+        }
+
+        await tx.orm.public.RefreshSession
+          .where({
+            id: session.id,
+            revokedAt: null,
+          })
+          .updateAll({
+            revokedAt: now,
+          });
+
+        return {
+          sessionId: session.id,
+        };
+      });
+
+
+      if (result.sessionId) {
+        this.sessionSocketRegistry.disconnectSession(
+          result.sessionId,
+        );
+      }
     }
 
     return { loggedOut: true };

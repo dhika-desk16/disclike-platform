@@ -10,6 +10,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 export interface AccessTokenPayload {
     sub: string;
     sid: string;
+    iat?: number;
+    exp?: number;
 }
 
 @Injectable()

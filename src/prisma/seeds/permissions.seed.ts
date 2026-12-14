@@ -38,9 +38,23 @@ const permissions = [
         code: 'channel.manage',
         description: 'Allows updating and deleting channels in a community',
     },
+    {
+        code: 'message.create',
+        description: 'Allows sending messages in a channel',
+    },
+    {
+        code: 'message.manage',
+        description: 'Allows managing messages in a channel',
+    },
+    {
+        code: 'message.react',
+        description: 'Allows adding and removing reactions to messages',
+    },
 ];
 
 async function main() {
+
+
     for (const permission of permissions) {
         const existing = await db.orm.public.Permission
             .where({ code: permission.code })
@@ -56,9 +70,11 @@ async function main() {
         console.log(`Permission created: ${permission.code}`);
     }
 
+
     const ownerRoles = await db.orm.public.Role
         .where({ name: 'Owner', isManaged: true })
         .all();
+
 
     for (const role of ownerRoles) {
         for (const permission of permissions) {
@@ -88,6 +104,55 @@ async function main() {
 
             console.log(
                 `Permission ${permission.code} assigned to Owner: ${role.communityId}`,
+            );
+        }
+    }
+
+    const memberPermissionCodes = [
+        'message.create',
+        'message.react',
+    ];
+
+    const memberPermissions = [];
+
+    for (const code of memberPermissionCodes) {
+        const permissionRecord = await db.orm.public.Permission
+            .where({ code })
+            .first();
+
+        if (!permissionRecord) {
+            throw new Error(`Permission not found: ${code}`);
+        }
+
+        memberPermissions.push(permissionRecord);
+    }
+
+
+    const memberRoles = await db.orm.public.Role
+        .where({ isDefault: true })
+        .all();
+
+
+    for (const role of memberRoles) {
+        for (const permission of memberPermissions) {
+            const existingAssignment = await db.orm.public.RolePermission
+                .where({
+                    roleId: role.id,
+                    permissionId: permission.id,
+                })
+                .first();
+
+            if (existingAssignment) {
+                continue;
+            }
+
+            await db.orm.public.RolePermission.create({
+                roleId: role.id,
+                permissionId: permission.id,
+            });
+
+            console.log(
+                `Permission ${permission.code} assigned to Member: ${role.communityId}`,
             );
         }
     }

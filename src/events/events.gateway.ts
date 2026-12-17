@@ -26,6 +26,7 @@ import { CreateChannelMessageEventDto } from '../message/dto/create-channel-mess
 import { UpdateChannelMessageEventDto } from '../message/dto/update-channel-message-event.dto.js';
 import { DeleteChannelMessageEventDto } from '../message/dto/delete-channel-message-event.dto.js';
 import { MessageReactionEventDto } from '../message/dto/message-reaction-event.dto.js';
+import { PrismaService } from '../prisma/prisma.service.js';
 
 const frontendOrigin = process.env.APP_BASE_URL
     ? new URL(process.env.APP_BASE_URL).origin
@@ -53,6 +54,7 @@ export class EventsGateway
         private readonly jwtStrategy: JwtStrategy,
         private readonly sessionSocketRegistry: SessionSocketRegistry,
         private readonly messageService: MessageService,
+        private readonly prisma: PrismaService,
     ) { }
 
 
@@ -507,7 +509,7 @@ export class EventsGateway
     }
 
 
-    handleConnection(client: Socket): void {
+    async handleConnection(client: Socket): Promise<void> {
         const socket = client as AuthenticatedSocket;
 
         const remainingTime =
@@ -523,11 +525,9 @@ export class EventsGateway
             socket,
         );
 
-        socket.data.tokenExpiryTimer = setTimeout(() => {
-            this.logger.debug(
-                `Disconnecting expired socket: ${socket.id}`,
-            );
+        await socket.join(`user:${socket.data.userId}`);
 
+        socket.data.tokenExpiryTimer = setTimeout(() => {
             socket.disconnect(true);
         }, remainingTime);
 
@@ -552,4 +552,182 @@ export class EventsGateway
 
         this.logger.debug(`Socket disconnected: ${socket.id}`);
     }
+
+
+    private async assertDirectConversationAccess(
+        conversationId: string,
+        userId: string,
+    ) {
+        const conversation = await this.prisma.db.orm.public.DirectConversation
+            .where({ id: conversationId })
+            .first();
+
+        if (!conversation) {
+            throw new WsException('Conversation not found');
+        }
+
+        if (
+            conversation.userOneId !== userId &&
+            conversation.userTwoId !== userId
+        ) {
+            throw new WsException('You are not a participant');
+        }
+
+        const participantId =
+            conversation.userOneId === userId
+                ? conversation.userTwoId
+                : conversation.userOneId;
+
+        const [currentUser, participant, firstBlocksSecond, secondBlocksFirst] =
+            await Promise.all([
+                this.prisma.db.orm.public.User
+                    .where({ id: userId })
+                    .first(),
+
+                this.prisma.db.orm.public.User
+                    .where({ id: participantId })
+                    .first(),
+
+                this.prisma.db.orm.public.UserBlock
+                    .where({
+                        blockerId: userId,
+                        blockedId: participantId,
+                    })
+                    .first(),
+
+                this.prisma.db.orm.public.UserBlock
+                    .where({
+                        blockerId: participantId,
+                        blockedId: userId,
+                    })
+                    .first(),
+            ]);
+
+        if (
+            !currentUser ||
+            !participant ||
+            currentUser.disabledAt !== null ||
+            participant.disabledAt !== null
+        ) {
+            throw new WsException('Conversation is unavailable');
+        }
+
+        if (firstBlocksSecond || secondBlocksFirst) {
+            throw new WsException('Conversation is unavailable');
+        }
+    }
+
+    @SubscribeMessage('direct:join')
+    async handleDirectJoin(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() payload: { conversationId: string },
+    ) {
+        const socket = client as AuthenticatedSocket;
+
+        if (
+            !payload ||
+            typeof payload !== 'object' ||
+            Array.isArray(payload) ||
+            !isUUID(payload.conversationId)
+        ) {
+            throw new WsException('Invalid conversation ID');
+        }
+
+        await this.assertDirectConversationAccess(
+            payload.conversationId,
+            socket.data.userId,
+        );
+
+        const room = `direct:${payload.conversationId}`;
+
+        await client.join(room);
+
+        return {
+            event: 'direct:joined',
+            data: {
+                conversationId: payload.conversationId,
+                joined: true,
+            },
+        };
+    }
+
+    @SubscribeMessage('direct:leave')
+    async handleDirectLeave(
+        @ConnectedSocket() client: Socket,
+        @MessageBody() payload: { conversationId: string },
+    ) {
+        if (
+            !payload ||
+            typeof payload !== 'object' ||
+            Array.isArray(payload) ||
+            !isUUID(payload.conversationId)
+        ) {
+            throw new WsException('Invalid conversation ID');
+        }
+
+        const room = `direct:${payload.conversationId}`;
+
+        if (client.rooms.has(room)) {
+            await client.leave(room);
+        }
+
+        return {
+            event: 'direct:left',
+            data: {
+                conversationId: payload.conversationId,
+                left: true,
+            },
+        };
+    }
+
+
+
+    emitDirectMessageCreated(conversationId: string, message: unknown) {
+        this.server
+            .to(`direct:${conversationId}`)
+            .emit('direct:message:created', message);
+    }
+
+    emitDirectMessageUpdated(conversationId: string, message: unknown) {
+        this.server
+            .to(`direct:${conversationId}`)
+            .emit('direct:message:updated', message);
+    }
+
+    emitDirectMessageDeleted(
+        conversationId: string,
+        messageId: string,
+    ) {
+        this.server
+            .to(`direct:${conversationId}`)
+            .emit('direct:message:deleted', {
+                conversationId,
+                messageId,
+            });
+    }
+
+
+    emitNotificationCreated(userId: string, notification: unknown) {
+        this.server
+            .to(`user:${userId}`)
+            .emit('notification:new', notification);
+    }
+
+
+
+    emitNotificationRead(userId: string, payload: unknown) {
+        this.server
+            .to(`user:${userId}`)
+            .emit('notification:read', payload);
+    }
+
+    emitNotificationsReadAll(userId: string, payload: unknown) {
+        this.server
+            .to(`user:${userId}`)
+            .emit('notification:read-all', payload);
+    }
+
+
+
+
 }

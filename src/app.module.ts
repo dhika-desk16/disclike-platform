@@ -15,6 +15,10 @@ import { CommunityModule } from './community/community.module.js';
 import { MessageModule } from './message/message.module.js';
 import { EventsModule } from './events/events.module.js';
 import { LiveKitModule } from './livekit/livekit.module.js';
+import { FriendshipModule } from './friendship/friendship.module.js';
+import { UserModule } from './user/user.module.js';
+import { DirectMessageModule } from './direct-message/direct-message.module.js';
+import { NotificationModule } from './notification/notification.module.js';
 
 @Module({
   imports: [
@@ -27,9 +31,13 @@ import { LiveKitModule } from './livekit/livekit.module.js';
     EmailModule,
     AuthorizationModule,
     CommunityModule,
+    FriendshipModule,
     MessageModule,
     EventsModule,
     LiveKitModule,
+    UserModule,
+    DirectMessageModule,
+    NotificationModule,
   ],
   controllers: [AppController],
   providers: [

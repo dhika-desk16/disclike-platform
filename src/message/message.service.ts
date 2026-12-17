@@ -228,12 +228,14 @@ export class MessageService {
       }
     }
 
-
     const messages = await this.prisma.db.orm.public.Message
       .where({
         channelId,
         deletedAt: null,
       })
+      .include('attachments', (attachment) =>
+        attachment.orderBy((item) => item.createdAt.asc()),
+      )
       .orderBy((message) => message.createdAt.desc())
       .limit(limit + 1)
       .all();
@@ -241,17 +243,31 @@ export class MessageService {
 
     const hasMore = messages.length > limit;
 
-
     const items = messages.slice(0, limit);
+
+    const data = items.map(({ attachments, ...message }) => ({
+      ...message,
+      attachments: attachments.map((attachment) => ({
+        id: attachment.id,
+        messageId: attachment.messageId,
+        fileName: attachment.fileName,
+        mimeType: attachment.mimeType,
+        fileSize: attachment.fileSize?.toString() ?? null,
+        createdAt: attachment.createdAt,
+        downloadUrl:
+          `/api/v1/community/${communityId}/channels/${channelId}/messages/${message.id}/attachments/${attachment.id}`,
+      })),
+    }));
 
     return {
       message: 'Messages retrieved successfully',
-      data: items,
+      data,
       pagination: {
         limit,
         hasMore,
       },
     };
+
   }
 
 

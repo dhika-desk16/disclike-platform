@@ -105,6 +105,22 @@ export class CommunityController {
     );
   }
 
+  @Get(':communityId/members')
+  @UseGuards(JwtAuthGuard)
+  findMembers(
+    @Param('communityId') communityId: string,
+    @Query('limit', new DefaultValuePipe(20), ParseIntPipe) limit: number,
+    @Query('offset', new DefaultValuePipe(0), ParseIntPipe) offset: number,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.communityService.findMembers(
+      communityId,
+      request.user.id,
+      limit,
+      offset,
+    );
+  }
+
 
   @Patch(':communityId')
   @UseGuards(JwtAuthGuard)
@@ -347,6 +363,19 @@ export class CommunityController {
     return this.channelService.deleteCategory(
       communityId,
       categoryId,
+      request.user.id,
+    );
+  }
+
+
+  @Delete(':communityId')
+  @UseGuards(JwtAuthGuard)
+  deleteCommunity(
+    @Param('communityId') communityId: string,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    return this.communityService.deleteCommunity(
+      communityId,
       request.user.id,
     );
   }

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "dropCheckConstraint.invitations.invitations_usagePolicy_check_dbf883ee",
+    "label": "Drop check constraint \"invitations_usagePolicy_check_dbf883ee\" on \"invitations\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "invitations_usagePolicy_check_dbf883ee",
+        "table": "invitations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"invitations_usagePolicy_check_dbf883ee\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "invitations_usagePolicy_check_dbf883ee",
+          "public",
+          "\"public\".\"invitations\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"invitations_usagePolicy_check_dbf883ee\" on \"invitations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"invitations_usagePolicy_check_dbf883ee\"",
+        "sql": "ALTER TABLE \"public\".\"invitations\" DROP CONSTRAINT \"invitations_usagePolicy_check_dbf883ee\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"invitations_usagePolicy_check_dbf883ee\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "invitations_usagePolicy_check_dbf883ee",
+          "public",
+          "\"public\".\"invitations\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"invitations_usagePolicy_check_dbf883ee\" on \"invitations\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.invitations.usagePolicy",
+    "label": "Drop column \"usagePolicy\" from \"invitations\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "usagePolicy",
+        "table": "invitations"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"usagePolicy\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "invitations",
+          "usagePolicy"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"usagePolicy\" on \"invitations\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"usagePolicy\"",
+        "sql": "ALTER TABLE \"public\".\"invitations\" DROP COLUMN \"usagePolicy\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"usagePolicy\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "invitations",
+          "usagePolicy"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"usagePolicy\" on \"invitations\""
+        }
+      }
+    ]
+  }
+]

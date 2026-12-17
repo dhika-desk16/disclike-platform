@@ -1,0 +1,499 @@
+[
+  {
+    "id": "dropCheckConstraint.channel_role_overrides.channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e",
+    "label": "Drop check constraint \"channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e\" on \"channel_role_overrides\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e",
+        "table": "channel_role_overrides"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e",
+          "public",
+          "\"public\".\"channel_role_overrides\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e\" on \"channel_role_overrides\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e\"",
+        "sql": "ALTER TABLE \"public\".\"channel_role_overrides\" DROP CONSTRAINT \"channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e",
+          "public",
+          "\"public\".\"channel_role_overrides\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"channel_role_overrides_allowPermissions_elem_not_null_95ce3a0e\" on \"channel_role_overrides\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropCheckConstraint.channel_role_overrides.channel_role_overrides_denyPermissions_elem_not_null_f21856ef",
+    "label": "Drop check constraint \"channel_role_overrides_denyPermissions_elem_not_null_f21856ef\" on \"channel_role_overrides\"",
+    "operationClass": "widening",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "checkConstraint",
+        "name": "channel_role_overrides_denyPermissions_elem_not_null_f21856ef",
+        "table": "channel_role_overrides"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"channel_role_overrides_denyPermissions_elem_not_null_f21856ef\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_role_overrides_denyPermissions_elem_not_null_f21856ef",
+          "public",
+          "\"public\".\"channel_role_overrides\""
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "constraint \"channel_role_overrides_denyPermissions_elem_not_null_f21856ef\" on \"channel_role_overrides\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop check constraint \"channel_role_overrides_denyPermissions_elem_not_null_f21856ef\"",
+        "sql": "ALTER TABLE \"public\".\"channel_role_overrides\" DROP CONSTRAINT \"channel_role_overrides_denyPermissions_elem_not_null_f21856ef\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify constraint \"channel_role_overrides_denyPermissions_elem_not_null_f21856ef\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_role_overrides_denyPermissions_elem_not_null_f21856ef",
+          "public",
+          "\"public\".\"channel_role_overrides\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"channel_role_overrides_denyPermissions_elem_not_null_f21856ef\" on \"channel_role_overrides\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.channel_role_overrides.allowPermissions",
+    "label": "Drop column \"allowPermissions\" from \"channel_role_overrides\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "allowPermissions",
+        "table": "channel_role_overrides"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"allowPermissions\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "channel_role_overrides",
+          "allowPermissions"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"allowPermissions\" on \"channel_role_overrides\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"allowPermissions\"",
+        "sql": "ALTER TABLE \"public\".\"channel_role_overrides\" DROP COLUMN \"allowPermissions\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"allowPermissions\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "channel_role_overrides",
+          "allowPermissions"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"allowPermissions\" on \"channel_role_overrides\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "dropColumn.channel_role_overrides.denyPermissions",
+    "label": "Drop column \"denyPermissions\" from \"channel_role_overrides\"",
+    "operationClass": "destructive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "column",
+        "name": "denyPermissions",
+        "table": "channel_role_overrides"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure column \"denyPermissions\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "channel_role_overrides",
+          "denyPermissions"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "column \"denyPermissions\" on \"channel_role_overrides\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "drop column \"denyPermissions\"",
+        "sql": "ALTER TABLE \"public\".\"channel_role_overrides\" DROP COLUMN \"denyPermissions\""
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify column \"denyPermissions\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"information_schema\".\"columns\" WHERE (\"table_schema\" = $1 AND \"table_name\" = $2 AND \"column_name\" = $3)) AS \"result\"",
+        "params": [
+          "public",
+          "channel_role_overrides",
+          "denyPermissions"
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "column \"denyPermissions\" on \"channel_role_overrides\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.channel_role_override_permissions",
+    "label": "Create table \"channel_role_override_permissions\"",
+    "summary": "Creates table \"channel_role_override_permissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "channel_role_override_permissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"channel_role_override_permissions\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"channel_role_override_permissions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"channel_role_override_permissions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"channel_role_override_permissions\"",
+        "sql": "CREATE TABLE \"public\".\"channel_role_override_permissions\" (\n  \"effect\" text NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"overrideId\" uuid NOT NULL,\n  \"permissionId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"channel_role_override_permissions_effect_check_42ce71e5\" CHECK (\"effect\" IN ('allow', 'deny'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"channel_role_override_permissions\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"channel_role_override_permissions\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"channel_role_override_permissions\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.channel_role_override_permissions.channel_role_override_permissions_overrideId_permissionId_key",
+    "label": "Add unique constraint on \"channel_role_override_permissions\" (overrideId, permissionId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "channel_role_override_permissions_overrideId_permissionId_key",
+        "table": "channel_role_override_permissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"channel_role_override_permissions_overrideId_permissionId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_role_override_permissions_overrideId_permissionId_key",
+          "public",
+          "\"public\".\"channel_role_override_permissions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"channel_role_override_permissions_overrideId_permissionId_key\" on \"channel_role_override_permissions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"channel_role_override_permissions_overrideId_permissionId_key\"",
+        "sql": "ALTER TABLE \"public\".\"channel_role_override_permissions\" ADD CONSTRAINT \"channel_role_override_permissions_overrideId_permissionId_key\" UNIQUE (\"overrideId\", \"permissionId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"channel_role_override_permissions_overrideId_permissionId_key\" exists on (overrideId, permissionId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "channel_role_override_permissions_overrideId_permissionId_key",
+          "public",
+          "\"public\".\"channel_role_override_permissions\"",
+          "u",
+          "[\"overrideId\",\"permissionId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.channel_role_override_permissions.channel_role_override_permissions_overrideId_idx_72cf4063",
+    "label": "Create index \"channel_role_override_permissions_overrideId_idx_72cf4063\" on \"channel_role_override_permissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "channel_role_override_permissions_overrideId_idx_72cf4063",
+        "table": "channel_role_override_permissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"channel_role_override_permissions_overrideId_idx_72cf4063\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"channel_role_override_permissions_overrideId_idx_72cf4063\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"channel_role_override_permissions_overrideId_idx_72cf4063\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"channel_role_override_permissions_overrideId_idx_72cf4063\"",
+        "sql": "CREATE INDEX \"channel_role_override_permissions_overrideId_idx_72cf4063\" ON \"public\".\"channel_role_override_permissions\" (\"overrideId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"channel_role_override_permissions_overrideId_idx_72cf4063\" exists on \"channel_role_override_permissions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"channel_role_override_permissions_overrideId_idx_72cf4063\"",
+          "i",
+          "I",
+          "\"public\".\"channel_role_override_permissions\"",
+          "btree",
+          "[\"overrideId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.channel_role_override_permissions.channel_role_override_permissions_permissionId_idx_f46fcdf5",
+    "label": "Create index \"channel_role_override_permissions_permissionId_idx_f46fcdf5\" on \"channel_role_override_permissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "channel_role_override_permissions_permissionId_idx_f46fcdf5",
+        "table": "channel_role_override_permissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"channel_role_override_permissions_permissionId_idx_f46fcdf5\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"channel_role_override_permissions_permissionId_idx_f46fcdf5\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"channel_role_override_permissions_permissionId_idx_f46fcdf5\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"channel_role_override_permissions_permissionId_idx_f46fcdf5\"",
+        "sql": "CREATE INDEX \"channel_role_override_permissions_permissionId_idx_f46fcdf5\" ON \"public\".\"channel_role_override_permissions\" (\"permissionId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"channel_role_override_permissions_permissionId_idx_f46fcdf5\" exists on \"channel_role_override_permissions\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"channel_role_override_permissions_permissionId_idx_f46fcdf5\"",
+          "i",
+          "I",
+          "\"public\".\"channel_role_override_permissions\"",
+          "btree",
+          "[\"permissionId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.channel_role_override_permissions.channel_role_override_permissions_overrideId_fkey",
+    "label": "Add foreign key \"channel_role_override_permissions_overrideId_fkey\" on \"channel_role_override_permissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "channel_role_override_permissions_overrideId_fkey",
+        "table": "channel_role_override_permissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"channel_role_override_permissions_overrideId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_role_override_permissions_overrideId_fkey",
+          "public",
+          "\"public\".\"channel_role_override_permissions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"channel_role_override_permissions_overrideId_fkey\" on \"channel_role_override_permissions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"channel_role_override_permissions_overrideId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"channel_role_override_permissions\"\nADD CONSTRAINT \"channel_role_override_permissions_overrideId_fkey\"\nFOREIGN KEY (\"overrideId\")\nREFERENCES \"public\".\"channel_role_overrides\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"channel_role_override_permissions_overrideId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "channel_role_override_permissions_overrideId_fkey",
+          "public",
+          "\"public\".\"channel_role_override_permissions\"",
+          "f",
+          "[\"overrideId\"]",
+          "\"public\".\"channel_role_overrides\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.channel_role_override_permissions.channel_role_override_permissions_permissionId_fkey",
+    "label": "Add foreign key \"channel_role_override_permissions_permissionId_fkey\" on \"channel_role_override_permissions\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "channel_role_override_permissions_permissionId_fkey",
+        "table": "channel_role_override_permissions"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"channel_role_override_permissions_permissionId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "channel_role_override_permissions_permissionId_fkey",
+          "public",
+          "\"public\".\"channel_role_override_permissions\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"channel_role_override_permissions_permissionId_fkey\" on \"channel_role_override_permissions\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"channel_role_override_permissions_permissionId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"channel_role_override_permissions\"\nADD CONSTRAINT \"channel_role_override_permissions_permissionId_fkey\"\nFOREIGN KEY (\"permissionId\")\nREFERENCES \"public\".\"permissions\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"channel_role_override_permissions_permissionId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "channel_role_override_permissions_permissionId_fkey",
+          "public",
+          "\"public\".\"channel_role_override_permissions\"",
+          "f",
+          "[\"permissionId\"]",
+          "\"public\".\"permissions\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

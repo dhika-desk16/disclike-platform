@@ -42,6 +42,7 @@ export class LiveKitService {
             canPublishSources: [
                 TrackSource.MICROPHONE,
                 TrackSource.CAMERA,
+                TrackSource.SCREEN_SHARE
             ],
             canSubscribe: true,
             canPublishData: true,

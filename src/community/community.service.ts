@@ -376,6 +376,7 @@ export class CommunityService {
 
     return {
       id: community.id,
+      ownerId: community.ownerId,
       name: community.name,
       description: community.description,
       iconUrl: community.iconUrl,
@@ -459,6 +460,7 @@ export class CommunityService {
     return invitations.map((invitation) => ({
       id: invitation.id,
       communityId: invitation.communityId,
+      code: invitation.code,
       maxUses: invitation.maxUses,
       useCount: invitation.useCount,
       expiresAt: invitation.expiresAt,
@@ -1105,4 +1107,124 @@ export class CommunityService {
       community: updatedCommunity,
     };
   }
+
+
+  async findMembers(
+    communityId: string,
+    userId: string,
+    limit = 20,
+    offset = 0,
+  ) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+      throw new BadRequestException(
+        'Limit must be between 1 and 50',
+      );
+    }
+
+    if (!Number.isInteger(offset) || offset < 0) {
+      throw new BadRequestException(
+        'Offset must be a non-negative integer',
+      );
+    }
+
+    const community = await this.prisma.db.orm.public.Community
+      .where({ id: communityId })
+      .first();
+
+    if (!community) {
+      throw new NotFoundException('Community not found');
+    }
+
+
+    if (community.visibility === 'private') {
+      const member = await this.prisma.db.orm.public.CommunityMember
+        .where({ communityId, userId, status: 'active' })
+        .first();
+
+      if (!member) {
+        throw new ForbiddenException(
+          'You do not have access to this community',
+        );
+      }
+    }
+
+
+    const aggregate = await this.prisma.db.orm.public.CommunityMember
+      .where({ communityId, status: 'active' })
+      .aggregate((a) => ({
+        total: a.count(),
+      }));
+
+    const total = aggregate.total;
+
+
+    const memberships = await this.prisma.db.orm.public.CommunityMember
+      .where({ communityId, status: 'active' })
+      .orderBy((m) => m.joinedAt.desc())
+      .offset(offset)
+      .limit(limit)
+      .all();
+
+    const items = await Promise.all(
+      memberships.map(async (membership) => {
+        const user = await this.prisma.db.orm.public.User
+          .where({ id: membership.userId })
+          .first();
+
+        return {
+          id: membership.id,
+          user: user
+            ? {
+              id: user.id,
+              username: user.username,
+              displayName: user.displayName,
+              avatarUrl: user.avatarUrl,
+            }
+            : null,
+          nickname: membership.nickname,
+          joinedAt: membership.joinedAt,
+        };
+      }),
+    );
+
+    return {
+      items,
+      total,
+      limit,
+      offset,
+    };
+  }
+
+
+  async deleteCommunity(communityId: string, userId: string) {
+    return this.prisma.db.transaction(async (tx) => {
+
+      const community = await tx.orm.public.Community
+        .where({ id: communityId })
+        .first();
+
+      if (!community) {
+        throw new NotFoundException('Community not found');
+      }
+
+
+      if (community.ownerId !== userId) {
+        throw new ForbiddenException(
+          'Only the community owner can delete this community',
+        );
+      }
+
+
+      await tx.orm.public.Community
+        .where({ id: communityId })
+        .deleteAll();
+
+      return {
+        message: 'Community deleted successfully',
+      };
+    });
+  }
+
+
+
 }

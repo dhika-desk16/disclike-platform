@@ -3,6 +3,7 @@ import {
   ExecutionContext,
   Injectable,
   NestInterceptor,
+  StreamableFile,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
@@ -13,14 +14,13 @@ import type { ApiSuccessResponse } from '../interfaces/api-success-response.inte
 
 @Injectable()
 export class ResponseInterceptor<T>
-  implements NestInterceptor<T, ApiSuccessResponse<T>>
-{
-  constructor(private readonly reflector: Reflector) {}
+  implements NestInterceptor<T, ApiSuccessResponse<T> | T> {
+  constructor(private readonly reflector: Reflector) { }
 
   intercept(
     context: ExecutionContext,
     next: CallHandler<T>,
-  ): Observable<ApiSuccessResponse<T>> {
+  ): Observable<ApiSuccessResponse<T> | T> {
     const httpContext = context.switchToHttp();
     const request = httpContext.getRequest<Request>();
     const response = httpContext.getResponse<Response>();
@@ -33,6 +33,9 @@ export class ResponseInterceptor<T>
 
     return next.handle().pipe(
       map((data: T) => {
+        if (data instanceof StreamableFile) {
+          return data;
+        }
         if (response.statusCode === 204 || data === undefined) {
           return data as ApiSuccessResponse<T>;
         }

@@ -53,6 +53,7 @@ http://localhost:PORT/api/v1/<endpoint>
 | 10 | `POST` | `/community/:communityId/leave` | Keluar dari community | ✅ | Path `communityId` |
 | 11 | `GET` | `/community/public?limit=20` | Daftar community publik (default 20) | ✅ | Query `limit` (number) |
 | 12 | `GET` | `/community/:communityId` | Detail satu community | ✅ | Path `communityId` |
+| 12a | `GET` | `/community/:communityId/members?limit=20&offset=0` | Daftar member aktif di community (default limit 20, offset 0) | ✅ | Path `communityId`, Query `limit` (1–50), Query `offset` (>=0) |
 
 **Contoh body `create` community:**
 

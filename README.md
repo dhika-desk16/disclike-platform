@@ -1,132 +1,135 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# Disclike Platform
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Backend API untuk aplikasi **Disclike** — platform sosial real-time mirip Discord, dibangun dengan NestJS, Prisma (PostgreSQL), Socket.io, dan LiveKit.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Deskripsi Singkat Proyek
 
-## Description
+**Disclike Platform** adalah layanan backend (REST API + WebSocket) yang menyediakan autentikasi, manajemen user, komunitas, saluran teks & suara, pesan langsung, pertemanan, dan notifikasi real-time. Server berjalan dengan prefix global `/api/v1` pada port 3000 (dapat dikonfigurasi) dan dikonsumsi oleh frontend `disclike-client`.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Teknologi utama: NestJS 12, Prisma ORM (PostgreSQL >= 15), Socket.io (namespace `/events`), LiveKit Server SDK untuk voice channel, JWT + refresh token (Argon2), serta integrasi email via Brevo dan OAuth (Google, GitHub).
 
-## Project setup
+## Fitur-Fitur Utama
 
-```bash
-$ npm install
-```
+- **Authentication**: Register/login email+password (Argon2 + JWT dengan refresh token via cookie), verifikasi email, OAuth Google & GitHub
+- **Authorization**: Modul permission/RBAC untuk kontrol akses berbasis peran
+- **User**: Manajemen profil dan pencarian pengguna
+- **Community**: Komunitas, channel teks/suara, kategori channel, member, role, invitation, dan join request
+- **Message**: Pesan pada channel komunitas
+- **Direct Message**: Chat pribadi antar pengguna
+- **Friendship**: Permintaan dan manajemen teman
+- **Notification**: Notifikasi real-time
+- **Events (WebSocket)**: Namespace `/events` berbasis Socket.io dengan autentikasi token untuk update real-time
+- **Voice (LiveKit)**: Penerbitan token dan integrasi voice channel via LiveKit
+- **Email**: Pengiriman email transaksional melalui Brevo
+- **File Upload**: Penyimpanan file di `./storage/uploads` (multer)
+- **Keamanan**: CSRF protection, CORS whitelist (APP_BASE_URL), cookie-parser, ValidationPipe (whitelist + transform)
+- **Konsistensi Respons**: ResponseInterceptor dan HttpExceptionFilter dengan format respons seragam
+- **Testing**: Vitest (unit, e2e, coverage), oxlint (type-aware lint), Prettier
 
-## Compile and run the project
+## Cara Menjalankan Website (Setup)
+
+### 1. Install Dependencies
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+npm install
 ```
 
-## Run tests
+### 2. Setup Environment Variables
+
+Salin `.env.example` menjadi `.env` dan sesuaikan nilai berikut:
+
+```env
+DATABASE_URL="postgresql://user:password@localhost:5432/disclike_db"
+APP_BASE_URL="http://localhost:5173"
+JWT_SECRET="<secret-kuat>"
+PORT=3000
+
+# Email (Brevo)
+BREVO_API_KEY="<api-key>"
+MAIL_FROM_ADDRESS="nama@email.com"
+MAIL_FROM_NAME="Disclike"
+
+# OAuth Google
+GOOGLE_CLIENT_ID="<client-id>"
+GOOGLE_CLIENT_SECRET="<client-secret>"
+GOOGLE_CALLBACK_URL=http://localhost:3000/api/v1/auth/google/callback
+
+# OAuth GitHub
+GITHUB_CLIENT_ID="<client-id>"
+GITHUB_CLIENT_SECRET="<client-secret>"
+GITHUB_CALLBACK_URL=http://localhost:3000/api/v1/auth/github/callback
+
+OAUTH_SUCCESS_REDIRECT=http://localhost:5173/auth/callback
+OAUTH_FAILURE_REDIRECT=http://localhost:5173/login
+
+# LiveKit (voice channel)
+LIVEKIT_URL="wss://<host>.livekit.cloud"
+LIVEKIT_API_KEY="<api-key>"
+LIVEKIT_API_SECRET="<api-secret>"
+
+# Upload
+UPLOAD_DIR="./storage/uploads"
+```
+
+### 3. Siapkan Database (PostgreSQL >= 15)
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npx prisma migrate deploy   # atau prisma migrate dev
+npx prisma generate
+npm run seed:permissions   # (opsional) seed data permission
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+### 4. Development Mode
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run start:dev
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+API tersedia di `http://localhost:3000/api/v1`.
 
-## Observability
-
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
-
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
-
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
-
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+### 5. Build & Production
 
 ```bash
-$ npx @nestjs/observe link
+npm run build
+npm run start:prod
 ```
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
-
-Or do it by hand:
+### 6. Testing
 
 ```bash
-$ npm install @nestjs/observe
+npm run test        # unit tests
+npm run test:e2e    # e2e tests
+npm run test:cov    # test coverage
 ```
 
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
+## Screenshot Tampilan Website
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+Proyek ini adalah **backend API** sehingga tidak memiliki tampilan UI sendiri. Seluruh tampilan website (login, dashboard, komunitas, chat, voice) di-render oleh frontend `disclike-client` — screenshot-nya tersedia di README `disclike-client`.
 
-## Resources
+Berikut contoh bentuk respons JSON yang konsisten dari API ini:
 
-Check out a few resources that may come in handy when working with NestJS:
+```json
+{
+  "success": true,
+  "message": "OK",
+  "data": { },
+  "meta": null,
+  "timestamp": "2026-12-21T00:00:00.000Z",
+  "path": "/api/v1/..."
+}
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+Dan contoh respons error:
 
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+```json
+{
+  "success": false,
+  "message": "Unauthorized",
+  "error": {
+    "code": "UNAUTHORIZED",
+    "details": null
+  },
+  "timestamp": "2026-12-21T00:00:00.000Z",
+  "path": "/api/v1/..."
+}
+```

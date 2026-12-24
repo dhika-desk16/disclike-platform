@@ -216,7 +216,7 @@ describe('PermissionEvaluatorService', () => {
     ).resolves.toBe(false);
   });
 
-  it('should allow when any role has allow override, even if another role denies', async () => {
+  it('should deny when one role denies, even if another role allows', async () => {
     const evaluator = createEvaluator({
       ...baseData,
       assignments: [
@@ -270,7 +270,7 @@ describe('PermissionEvaluatorService', () => {
         ...baseInput,
         channelId: 'channel-1',
       }),
-    ).resolves.toBe(true);
+    ).resolves.toBe(false);
   });
 
   it('should use base permission when no channel override exists', async () => {

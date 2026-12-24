@@ -134,11 +134,6 @@ export class PermissionEvaluatorService {
         }
 
 
-        if (hasDenyOverride) {
-            return false;
-        }
-
-
         return hasBasePermission;
     }
 }

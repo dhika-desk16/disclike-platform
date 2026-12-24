@@ -46,6 +46,7 @@ export class EventsGateway
     OnGatewayConnection,
     OnGatewayDisconnect {
     private readonly logger = new Logger(EventsGateway.name);
+    private readonly userSockets = new Map<string, Set<string>>();
 
     @WebSocketServer()
     server!: Server;
@@ -508,6 +509,69 @@ export class EventsGateway
         authenticatedSocket.data.tokenExpiresAt = context.expiresAt;
     }
 
+    private async findAcceptedFriendIds(userId: string): Promise<string[]> {
+        const [sent, received] = await Promise.all([
+            this.prisma.db.orm.public.Friendship
+                .where({
+                    requesterId: userId,
+                    status: 'accepted',
+                })
+                .all(),
+
+            this.prisma.db.orm.public.Friendship
+                .where({
+                    addresseeId: userId,
+                    status: 'accepted',
+                })
+                .all(),
+        ]);
+
+        return [
+            ...sent.map((friendship) => friendship.addresseeId),
+            ...received.map((friendship) => friendship.requesterId),
+        ];
+    }
+
+
+    private async broadcastPresence(
+        userId: string,
+        event: 'presence:online' | 'presence:offline',
+    ): Promise<void> {
+        try {
+            const friendIds = await this.findAcceptedFriendIds(userId);
+
+            for (const friendId of friendIds) {
+                this.server
+                    .to(`user:${friendId}`)
+                    .emit(event, { userId });
+            }
+        } catch (error) {
+            this.logger.error(
+                `Failed to broadcast presence for user ${userId}`,
+                error instanceof Error ? error.stack : String(error),
+            );
+        }
+    }
+
+
+    @SubscribeMessage('presence:sync')
+    async handlePresenceSync(
+        @ConnectedSocket() client: Socket,
+    ): Promise<void> {
+        const socket = client as AuthenticatedSocket;
+        const friendIds = await this.findAcceptedFriendIds(
+            socket.data.userId,
+        );
+
+        const onlineUserIds = friendIds.filter((friendId) =>
+            this.userSockets.has(friendId),
+        );
+
+        client.emit('presence:snapshot', {
+            userIds: onlineUserIds,
+        });
+    }
+
 
     async handleConnection(client: Socket): Promise<void> {
         const socket = client as AuthenticatedSocket;
@@ -531,8 +595,28 @@ export class EventsGateway
             socket.disconnect(true);
         }, remainingTime);
 
+        if (!socket.connected) {
+            return;
+        }
+
+        const userId = socket.data.userId;
+        let sockets = this.userSockets.get(userId);
+
+        const wasOffline = !sockets || sockets.size === 0;
+
+        if (!sockets) {
+            sockets = new Set<string>();
+            this.userSockets.set(userId, sockets);
+        }
+
+        sockets.add(socket.id);
+
+        if (wasOffline) {
+            void this.broadcastPresence(userId, 'presence:online');
+        }
+
         this.logger.debug(
-            `Socket connected: ${socket.id}, user: ${socket.data.userId}`,
+            `Socket connected: ${socket.id}, user: ${userId}`,
         );
     }
     handleDisconnect(client: Socket): void {
@@ -548,6 +632,22 @@ export class EventsGateway
                 socket.data.sessionId,
                 socket.id,
             );
+        }
+
+
+        const userId = socket.data.userId;
+        const sockets = userId
+            ? this.userSockets.get(userId)
+            : undefined;
+
+        if (sockets) {
+            sockets.delete(socket.id);
+
+            if (sockets.size === 0) {
+                this.userSockets.delete(userId);
+
+                void this.broadcastPresence(userId, 'presence:offline');
+            }
         }
 
         this.logger.debug(`Socket disconnected: ${socket.id}`);

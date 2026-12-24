@@ -553,25 +553,36 @@ export class EventsGateway
         }
     }
 
-
     @SubscribeMessage('presence:sync')
     async handlePresenceSync(
         @ConnectedSocket() client: Socket,
     ): Promise<void> {
         const socket = client as AuthenticatedSocket;
-        const friendIds = await this.findAcceptedFriendIds(
-            socket.data.userId,
+
+        const userId = socket.data.userId;
+
+        this.logger.debug(
+            `[Presence] Sync requested by ${userId}`,
         );
+
+        const friendIds = await this.findAcceptedFriendIds(userId);
 
         const onlineUserIds = friendIds.filter((friendId) =>
             this.userSockets.has(friendId),
+        );
+
+        this.logger.debug(
+            `[Presence] Friends: ${JSON.stringify(friendIds)}`,
+        );
+
+        this.logger.debug(
+            `[Presence] Online friends: ${JSON.stringify(onlineUserIds)}`,
         );
 
         client.emit('presence:snapshot', {
             userIds: onlineUserIds,
         });
     }
-
 
     async handleConnection(client: Socket): Promise<void> {
         const socket = client as AuthenticatedSocket;
@@ -610,6 +621,10 @@ export class EventsGateway
         }
 
         sockets.add(socket.id);
+        
+        this.logger.debug(
+            `[Presence] User ${userId} connected. Active sockets: ${sockets.size}`,
+        );
 
         if (wasOffline) {
             void this.broadcastPresence(userId, 'presence:online');

@@ -21,6 +21,10 @@ export class ResponseInterceptor<T>
     context: ExecutionContext,
     next: CallHandler<T>,
   ): Observable<ApiSuccessResponse<T> | T> {
+    if (context.getType() !== 'http') {
+      return next.handle();
+    }
+
     const httpContext = context.switchToHttp();
     const request = httpContext.getRequest<Request>();
     const response = httpContext.getResponse<Response>();
@@ -36,6 +40,7 @@ export class ResponseInterceptor<T>
         if (data instanceof StreamableFile) {
           return data;
         }
+
         if (response.statusCode === 204 || data === undefined) {
           return data as ApiSuccessResponse<T>;
         }

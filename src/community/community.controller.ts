@@ -12,6 +12,11 @@ import {
   DefaultValuePipe,
   ParseIntPipe,
   Query,
+  UseInterceptors,
+  BadRequestException,
+  UploadedFile,
+  Res,
+  StreamableFile,
 } from '@nestjs/common';
 
 import { CommunityService } from './community.service.js';
@@ -28,6 +33,12 @@ import { ChannelService } from './channel.service.js';
 import { UpdateChannelDto } from './dto/update-channel.dto.js';
 import { CreateChannelCategoryDto } from './dto/create-channel-category.dto.js';
 import { UpdateChannelCategoryDto } from './dto/update-channel-category.dto.js';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage } from 'multer';
+import { getCommunityUploadDirectory } from './storage/community-storage.service.js';
+import { mkdir } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import type { Express, Response } from 'express';
 
 
 @Controller('community')
@@ -37,13 +48,80 @@ export class CommunityController {
     private readonly channelService: ChannelService
   ) { }
 
+
   @Post()
   @UseGuards(JwtAuthGuard)
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: diskStorage({
+        destination: (_req, _file, callback) => {
+          const directory = getCommunityUploadDirectory();
+
+          mkdir(directory, { recursive: true })
+            .then(() => callback(null, directory))
+            .catch((error: Error) => callback(error, directory));
+        },
+        filename: (_req, _file, callback) => {
+          callback(null, randomUUID());
+        },
+      }),
+      limits: {
+        fileSize: 5 * 1024 * 1024,
+        files: 1,
+      },
+      fileFilter: (_req, file, callback) => {
+        const allowedMimeTypes = [
+          'image/jpeg',
+          'image/png',
+          'image/gif',
+          'image/webp',
+        ];
+
+        if (!allowedMimeTypes.includes(file.mimetype)) {
+          callback(
+            new BadRequestException('Unsupported community image type'),
+            false,
+          );
+          return;
+        }
+
+        callback(null, true);
+      },
+    }),
+  )
   create(
     @Req() request: AuthenticatedRequest,
     @Body() dto: CreateCommunityDto,
+    @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.communityService.create(request.user.id, dto);
+    return this.communityService.create(
+      request.user.id,
+      dto,
+      file,
+    );
+  }
+
+
+  @Get(':communityId/icon')
+  @UseGuards(JwtAuthGuard)
+  async getCommunityIcon(
+    @Param('communityId') communityId: string,
+    @Req() request: AuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<StreamableFile> {
+    const image = await this.communityService.getCommunityIcon(
+      communityId,
+      request.user.id,
+    );
+
+    response.setHeader('X-Content-Type-Options', 'nosniff');
+    response.setHeader('Cache-Control', 'private, no-store');
+
+    return new StreamableFile(image.buffer, {
+      type: image.mimeType,
+      disposition: 'inline',
+      length: image.buffer.length,
+    });
   }
 
   @Get('me')

@@ -21,4 +21,3 @@ export class CreateCommunityDto {
   @IsIn(['public', 'private'])
   visibility?: 'public' | 'private';
 }
-

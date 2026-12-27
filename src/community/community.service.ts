@@ -11,99 +11,181 @@ import { CreateCommunityDto } from './dto/create-community.dto.js';
 import { randomBytes } from 'node:crypto';
 import { UpdateCommunityDto } from './dto/update-community.dto.js';
 import { CreateInvitationDto } from './dto/create-invitation.dto.js';
+import { CommunityStorageService } from './storage/community-storage.service.js';
 
 @Injectable()
 export class CommunityService {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly communityStorage: CommunityStorageService,) { }
 
 
 
-  async create(userId: string, dto: CreateCommunityDto) {
-    return this.prisma.db.transaction(async (tx) => {
 
-      const community = await tx.orm.public.Community.create({
-        ownerId: userId,
-        name: dto.name,
-        description: dto.description ?? null,
-        visibility: dto.visibility ?? 'private',
-      });
+  async create(
+    userId: string,
+    dto: CreateCommunityDto,
+    file?: Express.Multer.File,
+  ) {
+    let iconStorageKey: string | null = null;
 
-      const member = await tx.orm.public.CommunityMember.create({
-        communityId: community.id,
-        userId,
-      });
+    if (file) {
+      try {
+        await this.communityStorage.validateUploadedFile(
+          file.path,
+          file.size,
+        );
 
-      const ownerRole = await tx.orm.public.Role.create({
-        communityId: community.id,
-        name: 'Owner',
-        position: 100,
-        isManaged: true,
-        isDefault: false,
-      });
+        iconStorageKey = file.filename;
+      } catch {
+        await this.communityStorage.delete(file.filename);
 
-      const memberRole = await tx.orm.public.Role.create({
-        communityId: community.id,
-        name: 'Member',
-        position: 0,
-        isManaged: false,
-        isDefault: true,
-      });
+        throw new BadRequestException(
+          'Invalid community image. Only JPEG, PNG, GIF, and WEBP up to 5 MB are allowed.',
+        );
+      }
+    }
 
-      await tx.orm.public.MemberRole.create({
-        memberId: member.id,
-        roleId: ownerRole.id,
-      });
+    try {
+      return await this.prisma.db.transaction(async (tx) => {
+        const community = await tx.orm.public.Community.create({
+          ownerId: userId,
+          name: dto.name,
+          description: dto.description ?? null,
+          iconUrl: iconStorageKey,
+          visibility: dto.visibility ?? 'private',
+        });
 
-      const ownerPermissions = [
-        'role.create',
-        'role.view',
-        'role.manage',
-        'invitation.create',
-        'invitation.view',
-        'invitation.manage',
-        'channel.create',
-        'channel.view',
-        'channel.manage',
-        'message.create',
-        'message.manage',
-      ];
+        const member = await tx.orm.public.CommunityMember.create({
+          communityId: community.id,
+          userId,
+        });
 
-      for (const code of ownerPermissions) {
-        const permission = await tx.orm.public.Permission
-          .where({ code })
-          .first();
+        const ownerRole = await tx.orm.public.Role.create({
+          communityId: community.id,
+          name: 'Owner',
+          position: 100,
+          isManaged: true,
+          isDefault: false,
+        });
 
-        if (!permission) {
+        const memberRole = await tx.orm.public.Role.create({
+          communityId: community.id,
+          name: 'Member',
+          position: 0,
+          isManaged: false,
+          isDefault: true,
+        });
+
+        await tx.orm.public.MemberRole.create({
+          memberId: member.id,
+          roleId: ownerRole.id,
+        });
+
+        const ownerPermissions = [
+          'role.create',
+          'role.view',
+          'role.manage',
+          'invitation.create',
+          'invitation.view',
+          'invitation.manage',
+          'channel.create',
+          'channel.view',
+          'channel.manage',
+          'message.create',
+          'message.manage',
+        ];
+
+        for (const code of ownerPermissions) {
+          const permission = await tx.orm.public.Permission
+            .where({ code })
+            .first();
+
+          if (!permission) {
+            throw new InternalServerErrorException(
+              `Permission "${code}" is not registered`,
+            );
+          }
+
+          await tx.orm.public.RolePermission.create({
+            roleId: ownerRole.id,
+            permissionId: permission.id,
+          });
+        }
+
+        const messageCreatePermission =
+          await tx.orm.public.Permission
+            .where({ code: 'message.create' })
+            .first();
+
+        if (!messageCreatePermission) {
           throw new InternalServerErrorException(
-            `Permission "${code}" is not registered`,
+            'Permission "message.create" is not registered',
           );
         }
 
         await tx.orm.public.RolePermission.create({
-          roleId: ownerRole.id,
-          permissionId: permission.id,
+          roleId: memberRole.id,
+          permissionId: messageCreatePermission.id,
         });
-      }
 
-      const messageCreatePermission = await tx.orm.public.Permission
-        .where({ code: 'message.create' })
-        .first();
-
-      if (!messageCreatePermission) {
-        throw new InternalServerErrorException(
-          'Permission "message.create" is not registered',
-        );
-      }
-
-      await tx.orm.public.RolePermission.create({
-        roleId: memberRole.id,
-        permissionId: messageCreatePermission.id,
+        return community;
       });
+    } catch (error) {
+      if (iconStorageKey) {
+        await this.communityStorage.delete(iconStorageKey);
+      }
 
-      return community;
-    });
+      throw error;
+    }
   }
 
+  async getCommunityIcon(
+    communityId: string,
+    userId: string,
+  ) {
+    const community = await this.prisma.db.orm.public.Community
+      .where({ id: communityId })
+      .first();
+
+    if (!community) {
+      throw new NotFoundException('Community not found');
+    }
+
+    if (!community.iconUrl) {
+      throw new NotFoundException('Community image not found');
+    }
+
+    // Private community images are visible only to active members.
+    if (community.visibility === 'private') {
+      const membership = await this.prisma.db.orm.public.CommunityMember
+        .where({
+          communityId,
+          userId,
+          status: 'active',
+        })
+        .first();
+
+      if (!membership) {
+        throw new ForbiddenException(
+          'You do not have access to this community',
+        );
+      }
+    }
+
+    const mimeType = await this.communityStorage.detectMimeType(
+      community.iconUrl,
+    );
+
+    const buffer = await this.communityStorage.readFile(
+      community.iconUrl,
+    );
+
+    return {
+      buffer,
+      mimeType,
+    };
+  }
 
 
   async join(communityId: string, userId: string) {
